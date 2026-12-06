@@ -1,4 +1,4 @@
-﻿// ===================== НИТКИ ДОЛІ — рушій гри =====================
+// ===================== НИТКИ ДОЛІ — рушій гри =====================
 (() => {
 const $ = id => document.getElementById(id);
 const SAVE_KEY = "nytky_save_v1";
@@ -8,8 +8,10 @@ const CHAR_STATS = ["Рішучість", "Співчуття", "Проникл�
 const POWER_STATS = ["Магія", "Контроль", "Сила"];
 const LOVE_STATS = ["Вілл", "Клаус"];
 
-const SPEAKERS = { "АВРОРА": "aurora", "ДЕНІЕЛ": "daniel", "МАРГАРЕТ": "margaret", "ВІЛЛ": "will", "КЛАУС": "klaus", "МЕЙН": "mein", "ІНГРІД": "ingrid" };
-const NAME_CASE = { aurora: "Аврора", daniel: "Деніел", margaret: "Маргарет", will: "Вілл", klaus: "Клаус", mein: "Місіс Мейн", ingrid: "Інгрід" };
+const SPEAKERS = { "АВРОРА": "aurora", "ДЕНІЕЛ": "daniel", "МАРГАРЕТ": "margaret", "ВІЛЛ": "will", "КЛАУС": "klaus", "МЕЙН": "mein", "ІНГРІД": "ingrid", "АРІАН": "arian", "ЕЛЬФ": "arian" };
+const NAME_CASE = { aurora: "Аврора", daniel: "Деніел", margaret: "Маргарет", will: "Вілл", klaus: "Клаус", mein: "Місіс Мейн", ingrid: "Інгрід", arian: "Аріан" };
+// підпис, коли персонаж ще не назвався (той самий спрайт, інше ім'я)
+const SPEAKER_LABEL = { "ЕЛЬФ": "Темноволосий ельф", "ПРИВИД": "Тінь Аврори" };
 
 const RACES = [
   { id: "light", name: "Попелясто-біле волосся", note: "Як у романі: одне око зелене, друге блакитне" },
@@ -109,6 +111,62 @@ const BG = {
   klaus_plan: ["Книгарня вночі", "#3a2c20", "#120d08"],
   rune_circle: ["Кам'яне коло", "#26303a", "#080a10"],
   portal_road: ["Просіка", "#3a4660", "#0a0d18"],
+  // серія 6
+  elf_meadow: ["Чужий ліс", "#a8d098", "#3a6a40"],
+  elf_town: ["Місто ельфів", "#e0d8b8", "#6a7a58"],
+  elf_healing: ["Цілительня", "#d8e0d0", "#5a6a58"],
+  elf_cell: ["Кімната допитів", "#4a4a52", "#121218"],
+  vision_memories: ["Спогади", "#4a3a5a", "#100a18"],
+  mysterium_vision: ["Містеріум. Минуле", "#e8e8f0", "#5a6078"],
+  elf_house: ["Будиночок ельфів", "#d8c098", "#5a4630"],
+  elf_bath: ["Ванна", "#b8c8c8", "#3a4848"],
+  // серія 7
+  elf_ward: ["Палата Вілла", "#d0e0d8", "#4a5a58"],
+  elf_ward_dark: ["Палата Вілла", "#3a4048", "#0e1014"],
+  elf_market: ["Крамниці ельфів", "#e8c898", "#6a5030"],
+  elf_lake: ["Барвисте озеро", "#e0a080", "#3a3058"],
+  elf_training: ["Тренувальний табір", "#c8c098", "#5a5a38"],
+  arian_house: ["Дім Аріана", "#c8b090", "#4a3a28"],
+  mysterium_gates: ["Містеріум", "#f0f0f8", "#8a8060"],
+  // серія 8
+  mysterium_hall: ["Зали Містеріуму", "#f0e0b0", "#7a6030"],
+  mysterium_council: ["Зала Ради", "#e8d8a8", "#5a4828"],
+  mysterium_library: ["Бібліотека Містеріуму", "#8a6a48", "#1e140c"],
+  elf_house_night: ["Будиночок ельфів. Ніч", "#3a3a50", "#0c0c18"],
+  elf_forest_path: ["Ранковий ліс", "#b8d0a0", "#3a5a38"],
+  stone_circle: ["Кам'яне коло", "#c8d8a0", "#4a6a40"],
+  stone_circle_night: ["Кам'яне коло. Ніч", "#2a3450", "#080c18"],
+  elf_lake_night: ["Озеро вночі", "#2a3a58", "#060a18"],
+  // серія 9
+  elf_canteen: ["Навіс у таборі", "#d8c898", "#5a4a30"],
+  mysterium_corridor: ["Коридор Містеріуму", "#c8b890", "#2a2018"],
+  dark_lake: ["Темне озеро", "#7a8a90", "#1a2228"],
+  abandoned_forest: ["Закинутий ліс", "#4a5048", "#0e100c"],
+  abandoned_forest_fog: ["Закинутий ліс. Туман", "#3a3a40", "#08080c"],
+  vision_fog: ["Видіння", "#2a1a1e", "#060204"],
+  vision_corridor: ["Видіння. Коридор", "#2a2a34", "#060608"],
+  elf_town_night: ["Місто ельфів. Вечір", "#4a4a6a", "#10101e"],
+  alchemy_room: ["Алхімічна кімната", "#6a5a40", "#18120a"],
+  elf_house_fire: ["Будиночок. Камін", "#c08050", "#2a140a"],
+  // серія 10
+  elf_house_morning: ["Будиночок. Ранок", "#d8c098", "#5a4630"],
+  mysterium_arena: ["Арена Містеріуму", "#b8b0a0", "#3a3430"],
+  will_room: ["Кімната Вілла", "#c8b090", "#3a2c20"],
+  will_room_night: ["Кімната Вілла. Ніч", "#3a2a2a", "#0a0606"],
+  mysterium_kitchen: ["Кухня Містеріуму", "#e0c090", "#5a3a20"],
+  // серія 11
+  zarina_office: ["Кабінет Заріни", "#8a8078", "#1e1a18"],
+  coronation_streets: ["Свято коронації", "#f0e0c0", "#6a5a40"],
+  coronation_hall: ["Зала коронації", "#f0e8d8", "#6a6050"],
+  throne_room: ["Тронна зала", "#5a5a68", "#0e0e14"],
+  // серія 12
+  tavers_house: ["Дім Таверса", "#b89870", "#3a2818"],
+  aurora_room_candles: ["Кімната Аврори. Свічки", "#5a4030", "#120a06"],
+  will_study_snow: ["Кабінет короля", "#4a5068", "#0c0e18"],
+  mind_void: ["Свідомість Вілла", "#1a1a24", "#020204"],
+  // серія 13
+  glow_fruit_path: ["Стежка світляних дерев", "#3a4a5a", "#0e1620"],
+  royal_garden_night: ["Королівський сад", "#2a3a3a", "#08100e"],
 };
 
 // ---------- парсер сценарію ----------
@@ -288,10 +346,10 @@ function setCg(arg, instant) {
   }
   S.cg = arg; clearTimeout(box._h);
   // якщо на картинці є Аврора — береться варіант під її зовнішність (назва_light.jpg тощо)
-  im.style.backgroundImage = `url("assets/cg/${name}.jpg")`;
+  im.style.backgroundImage = `url("assets/cg/${name}.jpg?v=85")`;
   const rv = new Image();
   rv.onload = () => { if (S.cg === arg) im.style.backgroundImage = `url("${rv.src}")`; };
-  rv.src = `assets/cg/${name}_${S.race}.jpg`;
+  rv.src = `assets/cg/${name}_${S.race}.jpg?v=85`;
   im.style.transformOrigin = `${x}% ${y}%`;
   box.style.setProperty("--z", z);
   box.classList.remove("on", "zoom"); box.hidden = false;
@@ -595,7 +653,7 @@ function display(ins) {
     const key = SPEAKERS[ins.who];
     S.pinned = null;
     if (ins.think) box.classList.add("think");
-    $("name").textContent = NAME_CASE[key] || cap(ins.who);
+    $("name").textContent = SPEAKER_LABEL[ins.who] || NAME_CASE[key] || cap(ins.who);
     if (ins.think) $("name").insertAdjacentHTML("beforeend", THINK_ICON);
     setSprite(key || null, ins.expr);
   }
