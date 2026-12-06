@@ -1,0 +1,132 @@
+﻿<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Сторінки кохання</title>
+<meta name="theme-color" content="#050304">
+<script>
+try { localStorage.setItem("_t", "1"); localStorage.removeItem("_t"); }
+catch (e) { const m = {}; Object.defineProperty(window, "localStorage", { value: {
+  getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } } }); }
+</script>
+<link rel="stylesheet" href="style.css?v=76">
+</head>
+<body>
+<div id="phone">
+
+  <!-- ГОЛОВНЕ МЕНЮ ЗАСТОСУНКУ: усі історії -->
+  <section id="scr-hub" class="screen">
+    <div class="hub-top">
+      <div class="logo">✦ <b>Сторінки</b> кохання</div>
+      <div class="pill gem">💎 <b>∞</b></div>
+    </div>
+    <div class="hub-scroll">
+      <div class="feat" id="hub-feat"></div>
+      <div class="dots" id="hub-dots"></div>
+      <div class="hub-tabs">
+        <button class="tab on" data-tab="all">✦ Усі історії</button>
+        <button class="tab" data-tab="mine">▶ Мої історії</button>
+      </div>
+      <div class="hub-grid" id="hub-grid"></div>
+    </div>
+  </section>
+
+  <!-- МЕНЮ ІСТОРІЇ -->
+  <section id="scr-menu" class="screen">
+    <div class="hero" id="cover"></div>
+    <div class="topbar">
+      <button class="round" id="btn-hub" title="Усі історії">‹</button>
+      <div class="pill gem">💎 <b>∞</b></div>
+      <button class="round" id="btn-settings" title="Налаштування">⚙</button>
+    </div>
+    <div class="menu-body">
+      <h1 class="menu-title"><span>історія</span>Нитки долі</h1>
+      <div class="divider"></div>
+      <div class="tags">таємниця · кохання · магія</div>
+      <p>Сирота Аврора нарешті вирвалася на волю й знайшла роботу на затишній фермі. Та за теплими вечерями ховаються нічні голоси, дивні вогні в лісі — і хлопець, якому наказали мовчати.</p>
+      <div class="ep-line" id="ep-line">Серія 1 · Нова домівка</div>
+      <button class="btn-main" id="btn-play">Грати</button>
+      <button class="btn-ghost" id="btn-restart" hidden>Почати спочатку</button>
+    </div>
+  </section>
+
+  <!-- ВИБІР ЗОВНІШНОСТІ / ОДЯГУ / ЗАЧІСКИ -->
+  <section id="scr-pick" class="screen">
+    <div class="bg" id="pick-bg"></div>
+    <div class="pick-sprite" id="pick-sprite"><img class="body" alt=""><img class="face" alt="" hidden></div>
+    <div class="pick-panel">
+      <div class="pick-title" id="pick-title">Обери, як виглядає твоя героїня</div>
+      <div class="pick-row">
+        <button class="arrow" id="pick-prev">‹</button>
+        <div class="pick-name" id="pick-name"></div>
+        <button class="arrow" id="pick-next">›</button>
+      </div>
+      <div class="pick-note" id="pick-note"></div>
+      <button class="btn-pick" id="pick-ok">Обрати <span id="pick-cost"></span></button>
+    </div>
+  </section>
+
+  <!-- ВИБІР КІМНАТИ: спершу огляд кожної, потім іконки -->
+  <section id="scr-room" class="screen">
+    <div class="room-view" id="room-view"></div>
+    <div class="room-cap" id="room-cap"></div>
+    <div class="room-panel" id="room-panel" hidden>
+      <div class="pick-title">Обери свою кімнату</div>
+      <div class="room-icons" id="room-icons"></div>
+      <button class="btn-pick" id="room-ok">Обрати <span id="room-cost"></span></button>
+    </div>
+  </section>
+
+  <!-- ГРА -->
+  <section id="scr-game" class="screen">
+    <div class="bg" id="bg"></div>
+    <div class="bg-label" id="bg-label"></div>
+    <canvas class="fx" id="fx" hidden></canvas>
+    <div class="sprite hide" id="sprite"><img class="body" alt=""><img class="face" alt="" hidden></div>
+    <div class="cg" id="cg" hidden><div class="cg-img" id="cg-img"></div></div>
+    <div class="hud">
+      <button class="round" id="btn-home" title="В меню">⌂</button>
+      <div class="pill gem">💎 <b>∞</b></div>
+      <button class="round" id="btn-sound" title="Звук">♪</button>
+      <button class="round" id="btn-stats" title="Характер">★</button>
+    </div>
+    <div class="scene-card" id="scene-card"></div>
+    <div class="box" id="box">
+      <div class="name" id="name"></div>
+      <div class="text" id="text"></div>
+    </div>
+    <div class="choices" id="choices"></div>
+    <div class="toast" id="toast"></div>
+    <div class="cut" id="cut" hidden><div class="cut-img" id="cut-img"></div><video id="cut-video" playsinline hidden></video><div class="cut-flash" id="cut-flash"></div></div>
+  </section>
+
+  <!-- КІНЕЦЬ СЕРІЇ -->
+  <section id="scr-end" class="screen">
+    <div class="end-wrap">
+      <h2>Серію<br>завершено!</h2>
+      <div class="end-sub" id="end-sub"></div>
+      <div id="end-list"></div>
+      <button class="btn-main" id="btn-end">Продовжити</button>
+    </div>
+  </section>
+
+  <!-- ПАНЕЛЬ СТАТІВ -->
+  <div class="modal" id="stats-modal" hidden>
+    <div class="modal-box">
+      <h3>Аврора</h3>
+      <div id="stats-list"></div>
+      <button class="btn-ghost" id="stats-close">Закрити</button>
+    </div>
+  </div>
+
+</div>
+<script src="assets/faces/faces.js?v=76"></script>
+<script src="story/ep1.js?v=76"></script>
+<script src="story/ep2.js?v=76"></script>
+<script src="story/ep3.js?v=76"></script>
+<script src="story/ep4.js?v=76"></script>
+<script src="story/ep5.js?v=76"></script>
+<script src="engine.js?v=76"></script>
+</body>
+</html>

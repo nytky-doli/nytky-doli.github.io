@@ -1,0 +1,919 @@
+﻿// ===================== НИТКИ ДОЛІ — рушій гри =====================
+(() => {
+const $ = id => document.getElementById(id);
+const SAVE_KEY = "nytky_save_v1";
+
+// ---------- довідники ----------
+const CHAR_STATS = ["Рішучість", "Співчуття", "Проникливість", "Незалежність", "Хитрість"];
+const POWER_STATS = ["Магія", "Контроль", "Сила"];
+const LOVE_STATS = ["Вілл", "Клаус"];
+
+const SPEAKERS = { "АВРОРА": "aurora", "ДЕНІЕЛ": "daniel", "МАРГАРЕТ": "margaret", "ВІЛЛ": "will", "КЛАУС": "klaus", "МЕЙН": "mein", "ІНГРІД": "ingrid" };
+const NAME_CASE = { aurora: "Аврора", daniel: "Деніел", margaret: "Маргарет", will: "Вілл", klaus: "Клаус", mein: "Місіс Мейн", ingrid: "Інгрід" };
+
+const RACES = [
+  { id: "light", name: "Попелясто-біле волосся", note: "Як у романі: одне око зелене, друге блакитне" },
+  { id: "brunette", name: "Чорне хвилясте волосся", note: "" },
+  { id: "dark", name: "Темна шкіра й косички", note: "" },
+];
+// які образи вже намальовані для кожної зовнішності
+const ART = { light: ["base", "cream", "brown", "sport"], brunette: ["base"], dark: ["base"] };
+const OUTFITS = {
+  farm: [
+    { id: "cream", name: "Кремовий костюм" },
+    { id: "brown", name: "Коричневе худі й шорти" },
+    { id: "sport", name: "Чорний топ і шорти", cost: 20 },
+  ],
+};
+const MAKEUPS = [
+  { id: "nude", name: "Природна краса", note: "Без макіяжу" },
+  { id: "gloss", name: "Блиск і легкі тіні", note: "Персикові тіні, блиск для губ" },
+  { id: "pink", name: "Стрілки й рожева помада", note: "Стрілки, рожеві губи, рум'янець", cost: 15 },
+  { id: "red", name: "Червоні губи", note: "Класика: червона помада й тонкі стрілки", cost: 25 },
+];
+const HAIRS = [
+  { id: "loose", name: "Розпущене волосся" },
+  { id: "ponytail", name: "Високий хвіст" },
+  { id: "braid", name: "Коса набік", cost: 15 },
+];
+
+// кімнати Аврори на фермі: фон aurora_room / aurora_room_night береться з обраної кімнати
+const ROOMS = [
+  { id: "poor", name: "Мансарда під дахом" },
+  { id: "mid", name: "Затишна кімната", cost: 15 },
+  { id: "lux", name: "Розкішна спальня", cost: 30 },
+];
+const BG = {
+  orphanage: ["Сиротинець «Долина Надії»", "#5b6470", "#2b3038"],
+  bus_stop: ["Автобусна зупинка", "#8aa0a8", "#3f4f57"],
+  bus: ["Автобус", "#6d6a5e", "#2f2d27"],
+  farm_road: ["Дорога до ферми", "#9cc07a", "#3f6a3a"],
+  farm_hill: ["Пагорб над фермою", "#a9d08a", "#45703d"],
+  manor_door: ["Головна садиба", "#c7a47a", "#5d4630"],
+  farm_tour: ["Ферма Деніела", "#b5cf8f", "#4d6e3a"],
+  aurora_room: ["Кімната Аврори", "#c9b39a", "#5e4c3e"],
+  aurora_room_night: ["Кімната Аврори. Ніч", "#3b3f63", "#14152a"],
+  dining_room: ["Їдальня", "#d0a878", "#5e4126"],
+  porch: ["Ґанок", "#e0c69a", "#6e5634"],
+  farm_yard: ["Подвір'я ферми", "#b8c98e", "#55663a"],
+  meat_shop: ["Цех обробки м'яса", "#9aa3a3", "#3d4444"],
+  chicken_coop: ["Курник", "#c2a26c", "#5a4423"],
+  living_room: ["Вітальня", "#c49d76", "#583e28"],
+  stairs_night: ["Сходи. Ніч", "#343556", "#101022"],
+  will_room: ["Кімната Вілла", "#8fb0cf", "#34506b"],
+  // серія 2
+  farm_parking: ["Стоянка на фермі", "#a8b98a", "#4c5a38"],
+  car_drive: ["Лісова дорога", "#8fb070", "#34502c"],
+  town_square: ["Площа містечка", "#d8b48a", "#6a4a2e"],
+  bookshop: ["Книгарня", "#8a6a4a", "#2e2014"],
+  herb_shop: ["Лавка місіс Мейн", "#6a5a3a", "#221a10"],
+  perfume_shop: ["Крамниця парфумів", "#e8c8d0", "#7a5260"],
+  town_evening: ["Вечірнє місто", "#c48a5a", "#2a1a22"],
+  night_road: ["Нічна траса", "#2a3044", "#0a0c14"],
+  crash_ditch: ["Кювет", "#2a2f3a", "#08090c"],
+  forest_path: ["Лісова стежка", "#4a5a4a", "#141a14"],
+  forest_fog: ["Туманний ліс", "#4a5058", "#101216"],
+  ritual_clearing: ["Галявина", "#2a1a2a", "#08040a"],
+  ambulance: ["Швидка допомога", "#3a3a5a", "#0c0c18"],
+  car_night: ["Машина вночі", "#22263a", "#08080e"],
+  porch_night: ["Ґанок уночі", "#2a2a40", "#0a0a14"],
+  // серія 3
+  orchard: ["Яблуневий сад", "#b8d08a", "#4a6a30"],
+  daniel_office: ["Кабінет Деніела", "#8a6a4a", "#2e2014"],
+  master_bedroom: ["Спальня господарів", "#d8c0a0", "#5a4028"],
+  bookshop_upstairs: ["Другий поверх книгарні", "#b8d0a0", "#3a5a30"],
+  bookshop_upstairs_night: ["Другий поверх книгарні. Ніч", "#2a3a4a", "#0a1018"],
+  klaus_guestroom: ["Кімната для гостей", "#e8d8c0", "#7a6048"],
+  klaus_car: ["Машина Клауса", "#8aa080", "#2a3a28"],
+  crash_road_day: ["Місце аварії", "#9aaa88", "#3a4a30"],
+  clearing_day: ["Галявина вдень", "#b0d090", "#3a5a28"],
+  attic: ["Горище", "#8a7a6a", "#2a2018"],
+  basement: ["Підвал", "#4a4a4a", "#101010"],
+  // серія 4
+  vision_clearing: ["Галявина. Минуле", "#4a3a3a", "#120808"],
+  bookshop_night: ["Книгарня вночі", "#2a2a40", "#0a0a14"],
+  klaus_living_night: ["У Клауса", "#5a4a3a", "#18120c"],
+  klaus_alchemy: ["Підвал книгарні", "#4a5a3a", "#121808"],
+  klaus_kitchen: ["Кухня Клауса", "#e0c8a0", "#6a5030"],
+  cult_room: ["За залізними дверима", "#3a2a2a", "#0a0606"],
+  dark_cell: ["Темрява", "#2a1010", "#080202"],
+  bedroom_door_night: ["Коридор. Ніч", "#2a2a3a", "#0a0a12"],
+  master_bedroom_night: ["Спальня господарів. Ніч", "#3a3040", "#100c14"],
+  house_wall_night: ["Карниз", "#22283a", "#08080e"],
+  farm_night: ["Подвір'я вночі", "#1a2230", "#05070a"],
+  black: ["", "#000", "#000"],
+  white: ["", "#fff", "#e8f0ff"],
+  forest_hideout: ["Ліс під дощем", "#2a3530", "#0c1210"],
+  will_dungeon: ["Підземна схованка", "#2a2420", "#0a0806"],
+  bramble_road: ["Кам'яниста дорога", "#2c3028", "#0d0f0b"],
+  klaus_plan: ["Книгарня вночі", "#3a2c20", "#120d08"],
+  rune_circle: ["Кам'яне коло", "#26303a", "#080a10"],
+  portal_road: ["Просіка", "#3a4660", "#0a0d18"],
+};
+
+// ---------- парсер сценарію ----------
+function parse(src) {
+  const lines = src.split(/\r?\n/);
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const t = lines[i].trim();
+    if (!t) { i++; continue; }
+    if (t.startsWith("? ")) {
+      const node = { t: "choice", q: t.slice(2).trim(), opts: [] };
+      i++;
+      while (i < lines.length) {
+        const raw = lines[i], tt = raw.trim();
+        if (!tt) { i++; continue; }
+        if (tt === "?.") { i++; break; }
+        if (tt.startsWith("- ")) { node.opts.push(parseOpt(tt.slice(2))); i++; continue; }
+        if (/^\s{2,}/.test(raw) && node.opts.length) { node.opts[node.opts.length - 1].body.push(parseLine(tt)); i++; continue; }
+        throw new Error("Сценарій: незрозумілий рядок у виборі: " + raw);
+      }
+      out.push(node);
+      continue;
+    }
+    out.push(parseLine(t));
+    i++;
+  }
+  return out;
+}
+function parseOpt(s) {
+  const m = s.match(/^(.*?)\s*\[([^\]]*)\]\s*$/);
+  const opt = { text: (m ? m[1] : s).trim(), stats: {}, flags: [], cost: 0, hidden: false, body: [] };
+  if (m) for (let tag of m[2].split(",")) {
+    tag = tag.trim();
+    if (!tag) continue;
+    let mm;
+    if ((mm = tag.match(/^💎\s*(\d+)$/))) opt.cost = +mm[1];
+    else if (tag.startsWith("#")) opt.flags.push(tag.slice(1));
+    else if (tag === "приховано") opt.hidden = true;
+    else if ((mm = tag.match(/^\+\s*(\S+)(?:\s+(\d+))?$/))) opt.stats[mm[1]] = (opt.stats[mm[1]] || 0) + (mm[2] ? +mm[2] : 1);
+  }
+  if (opt.text.startsWith("💎")) opt.text = opt.text.replace(/^💎\s*/, "");
+  return opt;
+}
+function parseLine(t) {
+  let m;
+  if (t.startsWith("## ")) return { t: "scene", title: t.slice(3).trim() };
+  if ((m = t.match(/^@(\w+)\s*(.*)$/))) return { t: "@" + m[1], arg: m[2].trim() };
+  // ІМ'Я (думки, усмішка): текст — у дужках: думки / усмішка / сум
+  if ((m = t.match(/^([А-ЯІЇЄҐA-Z'’]{2,})\s*(?:\(([^)]*)\))?\s*:\s*(.+)$/))) {
+    const tags = (m[2] || "").toLowerCase();
+    const expr = /усміх|посміх|смі/.test(tags) ? "smile" : /сум|сльоз|сумн/.test(tags) ? "sad" : "neutral";
+    return { t: "say", who: m[1], think: /думк/.test(tags), expr, text: m[3] };
+  }
+  return { t: "narr", text: t };
+}
+
+// ---------- стан ----------
+// серії йдуть по черзі; стати, прапори, зовнішність переходять у наступну серію
+const EPS = Object.keys(window.STORY).sort((a, b) => parseInt(a.slice(2)) - parseInt(b.slice(2)));
+const SCRIPTS = {};
+for (const e of EPS) SCRIPTS[e] = parse(window.STORY[e].text);
+let SCRIPT = SCRIPTS[EPS[0]];
+let S = null;
+function useEp(ep) { S.ep = SCRIPTS[ep] ? ep : EPS[0]; SCRIPT = SCRIPTS[S.ep]; }
+const epNum = ep => EPS.indexOf(ep) + 1;
+function fresh() {
+  const stats = {};
+  [...CHAR_STATS, ...POWER_STATS, ...LOVE_STATS].forEach(k => stats[k] = 0);
+  return { ep: EPS[0], race: "light", outfit: "base", hair: "loose", makeup: "nude", stats, flags: {}, gain: {},
+           pos: { i: 0 }, bg: null, pinned: null, done: false };
+}
+const save = () => localStorage.setItem(SAVE_KEY, JSON.stringify(S));
+function load() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && !s.ep) s.ep = EPS[0]; return s; } catch { return null; } }
+
+// ---------- навігація по сценарію ----------
+function instrAt(p) {
+  if (p.ci == null) return SCRIPT[p.i];
+  return SCRIPT[p.ci].opts[p.oi].body[p.j];
+}
+function nextPos(p) {
+  if (p.ci != null) {
+    const body = SCRIPT[p.ci].opts[p.oi].body;
+    if (p.j + 1 < body.length) return { ci: p.ci, oi: p.oi, j: p.j + 1 };
+    return { i: p.ci + 1 };
+  }
+  return { i: p.i + 1 };
+}
+
+// ---------- екрани ----------
+function show(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
+}
+
+// ---------- малювання ----------
+const bgCache = {};
+function setBg(key) {
+  S.bg = key;
+  if (key !== "ritual_clearing") Cut.stopThreads();
+  const el = $("bg"), lab = $("bg-label");
+  const info = BG[key] || [key, "#555", "#222"];
+  const fallback = () => {
+    el.style.backgroundImage = `linear-gradient(180deg, ${info[1]} 0%, ${info[2]} 100%)`;
+    lab.textContent = info[0];
+  };
+  // кімната Аврори залежить від її вибору; якщо такої картинки нема — звичайна
+  const files = [key];
+  if (S.room && /^aurora_room/.test(key)) files.unshift(key.replace("aurora_room", "aurora_room_" + S.room));
+  const put = f => { el.style.backgroundImage = `url("assets/bg/${f}.jpg")`; lab.textContent = ""; };
+  const ok = files.find(f => bgCache[f] === true);
+  if (ok && files.slice(0, files.indexOf(ok)).every(f => bgCache[f] === false)) return put(ok);
+  fallback();
+  const tryAt = k => {
+    if (k >= files.length) return;
+    const f = files[k];
+    if (bgCache[f] === false) return tryAt(k + 1);
+    const img = new Image();
+    img.onload = () => { bgCache[f] = true; if (S.bg === key) put(f); };
+    img.onerror = () => { bgCache[f] = false; tryAt(k + 1); };
+    img.src = `assets/bg/${f}.jpg`;
+  };
+  tryAt(0);
+}
+function auroraSrc(race = S.race, outfit = S.outfit, hair = S.hair) {
+  const h = outfit !== "base" && hair && hair !== "loose" ? "_" + hair : "";
+  return `assets/chars/aurora_${race}_${outfit}${h}.png`;
+}
+// якщо якогось образу ще нема — показати найближчий наявний
+function withFallback(img, src) {
+  const chain = [src, src.replace(/_(ponytail|braid)\.png$/, ".png"), src.replace(/_[a-z]+(_(ponytail|braid))?\.png$/, "_base.png")];
+  let k = 0;
+  img.onerror = () => { k++; if (k < chain.length) img.src = chain[k]; };
+  img.src = chain[0];
+}
+// ---------- персонаж = тіло (одяг, зачіска) + шар обличчя (міміка, макіяж) ----------
+// обличчя завжди з базової картинки, тому риси не міняються від одягу чи зачіски
+const FACES = window.FACES || { boxes: {}, chars: {} };
+function faceSrc(key, expr, makeup, race = S.race) {
+  const fk = key === "aurora" ? "aurora_" + race : key;
+  const info = FACES.chars[fk];
+  if (!info) return null;
+  const e = info.expr.includes(expr) ? expr : "neutral";
+  return info.makeup ? `assets/faces/${fk}_${e}_${makeup || S.makeup || "nude"}.png` : `assets/faces/${key}_${e}.png`;
+}
+// малює персонажа у контейнері: <div><img.body><img.face></div>
+function drawChar(wrap, bodySrc, key, expr, makeup, onReady, race) {
+  const body = wrap.querySelector(".body"), face = wrap.querySelector(".face");
+  const fsrc = () => faceSrc(key, expr, makeup, race || S.race);
+  const place = () => {
+    const name = decodeURIComponent(body.src.split("/").pop().replace(/\.png.*$/, ""));
+    const b = FACES.boxes[name], src = fsrc();
+    if (!b || !src) { face.hidden = true; face.removeAttribute("src"); }
+    else {
+      face.style.left = b[0] + "%"; face.style.top = b[1] + "%"; face.style.width = b[2] + "%";
+      face.hidden = false;
+      if (!face.src.endsWith(src)) face.src = src;
+    }
+    wrap.dataset.key = key; wrap.dataset.expr = expr || "neutral";
+    onReady && onReady();
+  };
+  if (body.dataset.src === bodySrc && body.complete && body.naturalWidth) return place();
+  body.dataset.src = bodySrc;
+  body.onload = () => { if (body.dataset.src === bodySrc) place(); };
+  if (key === "aurora") withFallback(body, bodySrc); else body.src = bodySrc;
+}
+let curExpr = "neutral";
+// крупний план: @cg назва [x% y% зум] — картинка assets/cg/<назва>.jpg на весь екран,
+// повільно наближається до точки (x%, y%) — напр. до облич під час поцілунку. @cg off — прибрати.
+function setCg(arg, instant) {
+  const box = $("cg"), im = $("cg-img");
+  const [name, x = 50, y = 40, z = 1.25] = (arg || "off").split(/\s+/);
+  if (!name || name === "off") {
+    S.cg = null; box.classList.remove("on");
+    clearTimeout(box._h); box._h = setTimeout(() => { if (!S.cg) box.hidden = true; }, 900);
+    $("sprite").style.visibility = "";
+    return;
+  }
+  S.cg = arg; clearTimeout(box._h);
+  // якщо на картинці є Аврора — береться варіант під її зовнішність (назва_light.jpg тощо)
+  im.style.backgroundImage = `url("assets/cg/${name}.jpg")`;
+  const rv = new Image();
+  rv.onload = () => { if (S.cg === arg) im.style.backgroundImage = `url("${rv.src}")`; };
+  rv.src = `assets/cg/${name}_${S.race}.jpg`;
+  im.style.transformOrigin = `${x}% ${y}%`;
+  box.style.setProperty("--z", z);
+  box.classList.remove("on", "zoom"); box.hidden = false;
+  $("sprite").style.visibility = "hidden";
+  if (instant) { box.style.setProperty("--zdur", "0s"); box.classList.add("on", "zoom"); return; }
+  box.style.setProperty("--zdur", "14s");
+  void box.offsetWidth;
+  box.classList.add("on");
+  setTimeout(() => S.cg === arg && box.classList.add("zoom"), 60);
+}
+
+function setSprite(key, expr = "neutral") {
+  const sp = $("sprite");
+  if (!key) { sp.classList.add("hide"); sp.dataset.on = ""; return; }
+  curExpr = expr;
+  const src = key === "aurora" ? auroraSrc() : `assets/chars/${key}.png`;
+  const same = sp.dataset.on === src + "|" + (key === "aurora" ? S.makeup : "");
+  sp.dataset.on = src + "|" + (key === "aurora" ? S.makeup : "");
+  if (same && !sp.classList.contains("hide")) return drawChar(sp, src, key, expr);
+  sp.classList.add("hide");
+  sp.classList.remove("enter");
+  drawChar(sp, src, key, expr, null, () => {
+    if (sp.dataset.on !== src + "|" + (key === "aurora" ? S.makeup : "")) return;
+    sp.classList.remove("hide"); void sp.offsetWidth; sp.classList.add("enter");
+  });
+}
+// моргання: зрідка, у випадковий момент
+(function blinkLoop() {
+  setTimeout(() => {
+    const sp = $("sprite"), face = sp.querySelector(".face");
+    const key = sp.dataset.key;
+    if (key && !sp.classList.contains("hide") && !face.hidden && curExpr !== "blink") {
+      const b = faceSrc(key, "blink");
+      if (b && /_blink/.test(b)) {
+        const back = face.src;
+        face.src = b;
+        setTimeout(() => { if (face.src.endsWith(b.split("/").pop())) face.src = back; }, 150);
+      }
+    }
+    blinkLoop();
+  }, 3500 + Math.random() * 4500);
+})();
+
+let typing = null;
+function typeText(el, text) {
+  // текст з'являється одразу весь, без ефекту друку
+  clearInterval(typing); typing = null;
+  el.textContent = text;
+  el.dataset.full = text;
+}
+function finishTyping() {
+  if (!typing) return false;
+  clearInterval(typing); typing = null;
+  $("text").textContent = $("text").dataset.full;
+  return true;
+}
+
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("on");
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove("on"), 2600);
+}
+// ---------- звук: одна фонова мелодія + короткі звукові вставки ----------
+const Sound = (() => {
+  let on = localStorage.getItem("nytky_sound") !== "0";
+  let cur = null, curKey = null, duck = 1;
+  const VOL = 0.4;
+  const fade = (a, to, ms, end) => {
+    const from = a.volume, t0 = performance.now();
+    const step = now => {
+      const k = Math.min(1, (now - t0) / ms);
+      a.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+      if (k < 1) requestAnimationFrame(step); else end && end();
+    };
+    requestAnimationFrame(step);
+  };
+  function music(key) {
+    if (key === curKey && cur) return;
+    if (cur) { const old = cur; fade(old, 0, 900, () => old.pause()); }
+    cur = null; curKey = key;
+    if (!key || !on) return;
+    const a = new Audio(`assets/audio/music_${key}.mp3`);
+    a.loop = true; a.volume = 0;
+    a.play().then(() => fade(a, VOL * duck, 1500)).catch(() => {});
+    cur = a;
+  }
+  function sfx(key) {
+    if (!on || !key) return;
+    const a = new Audio(`assets/audio/sfx_${key}.mp3`);
+    a.volume = 0.85;
+    a.play().catch(() => {});
+  }
+  function setDuck(d) { duck = d; if (cur) fade(cur, VOL * duck, 400); }
+  function toggle() {
+    on = !on; localStorage.setItem("nytky_sound", on ? "1" : "0");
+    const k = curKey; curKey = null;
+    if (on) music(k); else { if (cur) cur.pause(); cur = null; curKey = k; }
+    return on;
+  }
+  return { music, sfx, toggle, setDuck, get on() { return on; } };
+})();
+
+// ---------- кат-сцени (рухомі) і відеовставки ----------
+const Cut = (() => {
+  const box = $("cut"), img = $("cut-img"), flash = $("cut-flash"), vid = $("cut-video");
+  const fx = $("fx"), ctx = fx.getContext("2d");
+  let doneCb = null, timers = [], threads = null, snap = null, raf = 0;
+  const later = (ms, f) => timers.push(setTimeout(f, ms));
+  function finish() {
+    timers.forEach(clearTimeout); timers = [];
+    box.hidden = true; box.className = "cut"; img.style.backgroundImage = ""; img.className = "cut-img";
+    flash.className = "cut-flash"; vid.pause(); vid.removeAttribute("src"); vid.hidden = true;
+    Sound.setDuck(1);
+    const cb = doneCb; doneCb = null; cb && cb();
+  }
+  // кат-сцени не пропускаються (рішення авторки): клік лише відновлює відео, якщо воно стало на паузу
+  box.onclick = e => { e.stopPropagation(); if (!vid.hidden && vid.paused && !vid.ended) vid.play().catch(() => {}); };
+  // ---- чарівні нитки: м'яко світяться й переплітаються ----
+  const COLORS = ["#e8eeff", "#6fd0ff", "#ff86cc", "#ff5468", "#c7b8ff", "#6fd0ff", "#ff86cc", "#e8eeff"];
+  function startThreads() {
+    const W = fx.width = fx.clientWidth * devicePixelRatio, H = fx.height = fx.clientHeight * devicePixelRatio;
+    threads = Array.from({ length: 16 }, (_, i) => ({
+      c: COLORS[i % COLORS.length], ph: Math.random() * 6.28, sp: 0.4 + Math.random() * 0.5,
+      y0: H * (0.3 + Math.random() * 0.35), y1: H * (0.3 + Math.random() * 0.35), amp: H * (0.03 + Math.random() * 0.06),
+      cut: 0, blue: i === 1,
+    }));
+    fx.hidden = false; fx.style.opacity = 1;
+    cancelAnimationFrame(raf);
+    const t0 = performance.now();
+    const draw = now => {
+      const t = (now - t0) / 1000;
+      ctx.clearRect(0, 0, W, H);
+      ctx.globalCompositeOperation = "lighter";
+      for (const th of threads) {
+        const a = 0.55 + 0.35 * Math.sin(t * 1.3 + th.ph);
+        const pts = [];
+        for (let k = 0; k <= 24; k++) {
+          const u = k / 24, x = W * (-0.05 + 1.1 * u);
+          const y = th.y0 + (th.y1 - th.y0) * u + Math.sin(u * 5 + t * th.sp + th.ph) * th.amp + Math.sin(u * 13 - t * 0.7) * th.amp * 0.25;
+          pts.push([x, y]);
+        }
+        const hl = snap && th === snap.th;
+        ctx.strokeStyle = th.c; ctx.shadowColor = th.c;
+        ctx.shadowBlur = (hl ? 26 : 12) * devicePixelRatio; ctx.lineWidth = (hl ? 3 : 1.4) * devicePixelRatio;
+        if (th.cut) {
+          // перерізана нитка: дві половини повільно падають і гаснуть
+          const k = Math.min(1, (now - th.cut) / 1600);
+          ctx.globalAlpha = (1 - k) * a;
+          for (const [from, to, dir] of [[0, 12, -1], [12, 24, 1]]) {
+            ctx.beginPath();
+            for (let q = from; q <= to; q++) {
+              const d = Math.abs(q - 12) / 12, drop = (1 - d) * k * H * 0.25;
+              const [x, y] = pts[q];
+              q === from ? ctx.moveTo(x + dir * k * 10, y + drop) : ctx.lineTo(x + dir * k * 10, y + drop);
+            }
+            ctx.stroke();
+          }
+          continue;
+        }
+        ctx.globalAlpha = hl ? 1 : a;
+        ctx.beginPath(); pts.forEach(([x, y], q) => q ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+      }
+      ctx.globalAlpha = 1; ctx.shadowBlur = 0; ctx.globalCompositeOperation = "source-over";
+      raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+  }
+  function stopThreads() {
+    if (!threads) return;
+    fx.style.opacity = 0;
+    setTimeout(() => { cancelAnimationFrame(raf); fx.hidden = true; threads = null; snap = null; }, 800);
+  }
+  function play(key, cb) {
+    doneCb = cb;
+    box.hidden = false;
+    box.className = "cut " + key;
+    if (key === "crash") {
+      // фари, удар, темрява
+      img.style.backgroundImage = getComputedStyle($("bg")).backgroundImage;
+      img.className = "cut-img zoomfast";
+      later(900, () => flash.className = "cut-flash white");
+      later(1300, () => flash.className = "cut-flash black");
+      later(2600, finish);
+    } else if (key === "ritual") {
+      // кінематографічний наїзд камери, з'являються нитки
+      img.style.backgroundImage = getComputedStyle($("bg")).backgroundImage;
+      img.className = "cut-img slowzoom";
+      box.classList.add("bars");
+      later(600, startThreads);
+      later(6500, finish);
+    } else if (key === "scissors") {
+      if (!threads) startThreads();
+      snap = { th: threads.find(t => t.blue) };
+      Sound.sfx("snip");
+      later(1400, () => { flash.className = "cut-flash gold"; snap.th.cut = performance.now(); });
+      later(3600, () => { snap = null; finish(); });
+    } else if (key === "hood") {
+      stopThreads();
+      img.style.backgroundImage = `url("assets/cut/hood.jpg")`;
+      img.className = "cut-img approach";
+      later(3200, () => flash.className = "cut-flash white");
+      later(3700, finish);
+    } else if (key === "medallion") {
+      // Аврора дістає медальйон: повільний наїзд і м'яке сяйво місячного каменя
+      img.style.backgroundImage = `url("assets/cut/medallion.jpg")`;
+      img.className = "cut-img slowzoom";
+      box.classList.add("bars");
+      later(1800, () => flash.className = "cut-flash moon");
+      later(5600, finish);
+    } else finish();
+  }
+  function video(key, cb) {
+    if (key === "hood") stopThreads();
+    // після відео ритуалу нитки лишаються світитися над галявиною (для сцени з ножицями)
+    doneCb = key === "ritual" ? () => { startThreads(); cb && cb(); } : cb;
+    box.hidden = false; box.className = "cut video";
+    vid.hidden = false;
+    vid.onended = finish;
+    // спершу варіант під обрану зовнішність (suitcase_light.mp4), інакше загальний (suitcase.mp4)
+    let tries = [`assets/video/${key}_${S.race}.mp4?v=76`, `assets/video/${key}.mp4?v=76`];
+    const noVideo = () => {
+      // відео немає — для кат-сцен є запасна анімація без відео
+      if (["crash", "ritual", "hood"].includes(key)) {
+        vid.hidden = true; vid.removeAttribute("src"); Sound.setDuck(1);
+        doneCb = null; return play(key, cb);
+      }
+      finish();
+    };
+    vid.onerror = () => { tries.shift(); if (tries.length) { vid.src = tries[0]; vid.play().catch(() => {}); } else noVideo(); };
+    vid.src = tries[0];
+    Sound.setDuck(0.35);
+    // помилку файлу обробляє onerror (там запасний варіант); тут — лише заборона автозапуску
+    vid.play().catch(e => { if (e && e.name === "NotAllowedError") finish(); });
+  }
+  return { play, video, stopThreads };
+})();
+
+function sceneCard(title) {
+  const c = $("scene-card");
+  c.textContent = title.replace(/^СЦЕНА\s*\d+\.\s*/i, "");
+  c.classList.add("on");
+  clearTimeout(c._h);
+  c._h = setTimeout(() => c.classList.remove("on"), 1800);
+}
+
+// ---------- виконання ----------
+let waiting = "none"; // none | click | choice | pick
+function run() {
+  // виконує службові команди, поки не дійде до репліки/вибору
+  for (let guard = 0; guard < 500; guard++) {
+    const ins = instrAt(S.pos);
+    if (!ins) return endEpisode();
+    switch (ins.t) {
+      case "scene": sceneCard(ins.title); break;
+      case "@bg": if (S.cg) setCg("off"); setBg(ins.arg); break;
+      case "@cg": setCg(ins.arg); break;
+      case "@show": S.pinned = ins.arg; setSprite(ins.arg); break;
+      case "@music": S.music = ins.arg === "off" ? null : ins.arg; Sound.music(S.music); break;
+      case "@sfx": Sound.sfx(ins.arg); break;
+      case "@cutscene": save(); waiting = "cut"; return Cut.play(ins.arg, advance);
+      case "@video": save(); waiting = "cut"; return Cut.video(ins.arg, advance);
+      case "@if":
+        // @if прапор — якщо є; @if !прапор — якщо немає
+        if (ins.arg.startsWith("!") ? !!S.flags[ins.arg.slice(1)] : !S.flags[ins.arg]) {
+          let p = nextPos(S.pos);
+          while (instrAt(p) && instrAt(p).t !== "@endif") p = nextPos(p);
+          S.pos = p;
+        }
+        break;
+      case "@endif": break;
+      case "@end": return endEpisode();
+      case "@outfit": save(); return openPick("outfit", ins.arg || "farm");
+      case "@hair": save(); return openPick("hair");
+      case "@makeup": save(); return openPick("makeup");
+      case "@room": save(); return openRoom();
+      case "say": case "narr": save(); return display(ins);
+      case "choice": save(); return displayChoice(ins);
+      default: console.warn("невідома команда", ins);
+    }
+    S.pos = nextPos(S.pos);
+  }
+}
+function advance() {
+  S.pos = nextPos(S.pos);
+  run();
+}
+
+function display(ins) {
+  waiting = "click";
+  $("choices").innerHTML = "";
+  const box = $("box");
+  box.hidden = false;
+  box.className = "box";
+  if (ins.t === "narr") {
+    box.classList.add("narr");
+    $("name").textContent = "";
+    setSprite(S.pinned);
+  } else {
+    const key = SPEAKERS[ins.who];
+    S.pinned = null;
+    if (ins.think) box.classList.add("think");
+    $("name").textContent = NAME_CASE[key] || cap(ins.who);
+    if (ins.think) $("name").insertAdjacentHTML("beforeend", THINK_ICON);
+    setSprite(key || null, ins.expr);
+  }
+  typeText($("text"), ins.text);
+}
+const cap = s => s.charAt(0) + s.slice(1).toLowerCase();
+// значок думок: хмаринка з трьома кульками, як у мультиках
+const THINK_ICON = `<svg class="think-ico" viewBox="0 0 64 40" aria-label="думки"><circle cx="5" cy="35" r="3"/><circle cx="12" cy="28" r="4"/><circle cx="20" cy="20" r="5"/><path d="M30 26c-5 0-7-6-3-9-1-6 6-9 10-6 2-5 10-5 12 0 6-2 11 4 8 9 4 3 2 9-3 9-2 4-9 4-11 1-3 3-10 3-12-1-1 0-1 0-1-3z"/></svg>`;
+
+function displayChoice(ins) {
+  waiting = "choice";
+  $("box").hidden = true;
+  setSprite("aurora");
+  const wrap = $("choices");
+  wrap.innerHTML = "";
+  // питання зі сценарію (ins.q) — лише для автора, у грі не показується
+  ins.opts.forEach((o, oi) => {
+    const b = document.createElement("button");
+    b.className = "opt" + (o.cost ? " paid" : "");
+    b.innerHTML = `<span class="t"></span>` +
+      (o.cost ? `<span class="cost">💎 ${o.cost}</span>` : "");
+    b.querySelector(".t").textContent = o.text;
+    b.onclick = e => { e.stopPropagation(); choose(ins, oi); };
+    wrap.appendChild(b);
+  });
+}
+const fmtStats = st => Object.entries(st).map(([k, v]) => (LOVE_STATS.includes(k) ? "♥ " : "+") + (v > 1 ? v + " " : "") + k).join("   ");
+
+function choose(ins, oi) {
+  const o = ins.opts[oi];
+  for (const [k, v] of Object.entries(o.stats)) {
+    S.stats[k] = (S.stats[k] || 0) + v;
+    S.gain[k] = (S.gain[k] || 0) + v;
+  }
+  o.flags.forEach(f => S.flags[f] = true);
+  if (o.cost) S.gain["Діаманти витрачено"] = (S.gain["Діаманти витрачено"] || 0) + o.cost;
+  if (!o.hidden && Object.keys(o.stats).length) toast(fmtStats(o.stats));
+  $("choices").innerHTML = "";
+  const ci = S.pos.i;
+  S.pos = o.body.length ? { ci, oi, j: 0 } : { i: ci + 1 };
+  run();
+}
+
+// ---------- вибір зовнішності / одягу / зачіски ----------
+let pick = null;
+function openPick(kind, set) {
+  waiting = "pick";
+  const items = kind === "race" ? RACES : kind === "outfit" ? OUTFITS[set] : kind === "makeup" ? MAKEUPS : HAIRS;
+  pick = { kind, items, idx: 0 };
+  $("pick-title").textContent = kind === "race" ? "Обери, як виглядає твоя героїня"
+    : kind === "outfit" ? "Обери вбрання" : kind === "makeup" ? "Обери макіяж" : "Обери зачіску";
+  $("pick-sprite").classList.toggle("zoom", kind === "makeup");
+  $("pick-bg").style.backgroundImage = kind === "race" ? ""
+    : getComputedStyle($("bg")).backgroundImage;
+  show("scr-pick");
+  drawPick();
+}
+function drawPick() {
+  const it = pick.items[pick.idx];
+  $("pick-name").textContent = it.name;
+  $("pick-cost").textContent = it.cost ? `💎 ${it.cost}` : "";
+  const note = it.note || "";
+  let src, race = S.race, mk = S.makeup || "nude";
+  if (pick.kind === "race") { race = it.id; src = auroraSrc(it.id, "base", "loose"); mk = "nude"; }
+  else if (pick.kind === "outfit") src = auroraSrc(S.race, it.id, "loose");
+  else if (pick.kind === "makeup") { src = auroraSrc(); mk = it.id; }
+  else src = auroraSrc(S.race, S.outfit, it.id);
+  $("pick-note").textContent = note;
+  const wrap = $("pick-sprite");
+  wrap.style.opacity = 0;
+  drawChar(wrap, src, "aurora", "neutral", mk, () => wrap.style.opacity = 1, race);
+}
+$("pick-prev").onclick = () => { pick.idx = (pick.idx + pick.items.length - 1) % pick.items.length; drawPick(); };
+$("pick-next").onclick = () => { pick.idx = (pick.idx + 1) % pick.items.length; drawPick(); };
+$("pick-ok").onclick = () => {
+  const it = pick.items[pick.idx];
+  if (it.cost) S.gain["Діаманти витрачено"] = (S.gain["Діаманти витрачено"] || 0) + it.cost;
+  if (pick.kind === "race") { S.race = it.id; S.outfit = "base"; save(); show("scr-game"); return run(); }
+  if (pick.kind === "outfit") S.outfit = it.id;
+  if (pick.kind === "hair") S.hair = it.id;
+  if (pick.kind === "makeup") S.makeup = it.id;
+  show("scr-game");
+  advance();
+};
+
+// ---------- вибір кімнати: огляд кожної кімнати, потім іконки ----------
+let room = null;
+const roomUrl = id => `assets/bg/aurora_room_${id}.jpg`;
+function roomShow(id, mode, dur) {
+  const v = $("room-view");
+  v.className = "room-view";
+  v.style.backgroundImage = `url("${roomUrl(id)}")`;
+  void v.offsetWidth; // перезапуск анімації
+  if (dur) v.style.setProperty("--dur", dur + "ms");
+  v.classList.add(mode);
+}
+function openRoom() {
+  waiting = "pick";
+  ROOMS.forEach(r => { new Image().src = roomUrl(r.id); });
+  room = { idx: 0, tour: 0, timer: null };
+  $("room-panel").hidden = true;
+  show("scr-room");
+  roomTour();
+}
+const TOUR_MS = 5200;
+function roomTour() {
+  clearTimeout(room.timer);
+  if (room.tour >= ROOMS.length) return roomChoose();
+  const r = ROOMS[room.tour];
+  $("room-cap").innerHTML = "";
+  $("room-cap").textContent = r.name;
+  if (r.cost) $("room-cap").insertAdjacentHTML("beforeend", `<b>💎 ${r.cost}</b>`);
+  roomShow(r.id, "pan", TOUR_MS - 300);
+  room.timer = setTimeout(() => { room.tour++; roomTour(); }, TOUR_MS);
+}
+// клік під час огляду — одразу до наступної кімнати
+$("room-view").onclick = () => { if (room && room.tour < ROOMS.length) { room.tour++; roomTour(); } };
+function roomChoose() {
+  $("room-cap").textContent = "";
+  const box = $("room-icons");
+  box.innerHTML = "";
+  ROOMS.forEach((r, i) => {
+    const b = document.createElement("button");
+    b.className = "ricon";
+    b.innerHTML = `<div class="th"></div><span></span>` + (r.cost ? `<span class="c">💎 ${r.cost}</span>` : `<span class="c">безкоштовно</span>`);
+    b.querySelector(".th").style.backgroundImage = `url("${roomUrl(r.id)}")`;
+    b.querySelector("span").textContent = r.name;
+    b.onclick = () => roomSelect(i);
+    box.appendChild(b);
+  });
+  $("room-panel").hidden = false;
+  roomSelect(room.idx);
+}
+function roomSelect(i) {
+  room.idx = i;
+  $("room-icons").querySelectorAll(".ricon").forEach((b, k) => b.classList.toggle("on", k === i));
+  const r = ROOMS[i];
+  $("room-cost").textContent = r.cost ? `💎 ${r.cost}` : "";
+  roomShow(r.id, "sway");
+}
+$("room-ok").onclick = () => {
+  const r = ROOMS[room.idx];
+  if (r.cost) S.gain["Діаманти витрачено"] = (S.gain["Діаманти витрачено"] || 0) + r.cost;
+  S.room = r.id;
+  ROOMS.forEach(x => delete S.flags["room_" + x.id]);
+  S.flags["room_" + r.id] = true;
+  room = null;
+  show("scr-game");
+  if (S.bg) setBg(S.bg); setCg(S.cg || "off", true);
+  advance();
+};
+
+// ---------- кінець серії ----------
+function endEpisode() {
+  waiting = "none"; if (S.cg) setCg("off");
+  S.done = true;
+  save();
+  $("end-sub").textContent = window.STORY[S.ep].title;
+  $("btn-end").textContent = nextEp(S.ep) ? `Серія ${epNum(nextEp(S.ep))}` : "До меню";
+  $("scr-end").style.backgroundImage = `url("assets/ui/end.jpg")`;
+  const list = $("end-list");
+  list.innerHTML = "";
+  const rows = [
+    ...CHAR_STATS.map(k => [k, ""]), ...POWER_STATS.map(k => [k, "power"]), ...LOVE_STATS.map(k => [k, "love"]),
+  ].filter(([k]) => S.gain[k] || S.stats[k]);
+  for (const [k, cls] of rows) {
+    const r = document.createElement("div");
+    r.className = "stat-row " + cls;
+    const label = LOVE_STATS.includes(k) ? `♥ ${k}` : k;
+    r.innerHTML = `<span></span><span class="plus">${S.stats[k]}${S.gain[k] ? ` (+${S.gain[k]})` : ""}</span>`;
+    r.firstChild.textContent = label;
+    list.appendChild(r);
+  }
+  const d = document.createElement("div");
+  d.className = "stat-row power";
+  d.innerHTML = `<span>💎 Діаманти</span><span class="plus">∞ (витрачено ${S.gain["Діаманти витрачено"] || 0})</span>`;
+  list.appendChild(d);
+  show("scr-end");
+}
+
+
+// ---------- панель характеру ----------
+$("btn-sound").onclick = e => { e.stopPropagation(); $("btn-sound").classList.toggle("off", !Sound.toggle()); };
+$("btn-sound").classList.toggle("off", !Sound.on);
+$("btn-stats").onclick = e => {
+  e.stopPropagation();
+  const max = Math.max(5, ...Object.values(S.stats));
+  const group = (title, keys, cls) => `<div class="group-title">${title}</div>` + keys.map(k =>
+    `<div class="bar ${cls}"><span>${LOVE_STATS.includes(k) ? "♥ " + k : k}</span><div class="track"><div class="fill" style="width:${100 * S.stats[k] / max}%"></div></div><b>${S.stats[k]}</b></div>`).join("");
+  $("stats-list").innerHTML = group("Характер", CHAR_STATS, "") + group("Сила", POWER_STATS, "power") + group("Стосунки", LOVE_STATS, "love");
+  $("stats-modal").hidden = false;
+};
+$("stats-close").onclick = () => $("stats-modal").hidden = true;
+
+// ---------- керування ----------
+$("scr-game").addEventListener("click", () => {
+  if (waiting !== "click") return;
+  if (finishTyping()) return;
+  advance();
+});
+document.addEventListener("keydown", e => {
+  if (!$("scr-game").classList.contains("on")) return;
+  if (waiting === "click" && (e.key === " " || e.key === "Enter")) { e.preventDefault(); if (!finishTyping()) advance(); }
+  if (waiting === "choice" && /^[1-9]$/.test(e.key)) {
+    const b = $("choices").querySelectorAll(".opt")[+e.key - 1];
+    if (b) b.click();
+  }
+});
+$("btn-home").onclick = e => { e.stopPropagation(); save(); openMenu(); };
+
+// ---------- головне меню застосунку: усі історії ----------
+// нові історії додаються сюди
+const STORIES = [
+  { id: "nytky", title: "Нитки долі", cover: "assets/ui/cover.jpg", badge: "Нова", chip: "Таємниця · Кохання · Магія",
+    blurb: "Сирота Аврора тікає на затишну ферму. Та за теплими вечерями ховаються нічні голоси й дивні вогні в лісі.",
+    short: "Ферма, нічні вогні й хлопець, якому наказали мовчати", save: SAVE_KEY },
+];
+let hubTab = "all";
+function openHub() {
+  const f = STORIES[0];
+  const feat = $("hub-feat");
+  feat.style.backgroundImage = `url("${f.cover}")`;
+  feat.innerHTML = `<div class="badge"></div><div class="info"><div class="chip"></div><h2></h2><p></p><button class="open">Відкрити</button></div>`;
+  feat.querySelector(".badge").textContent = f.badge;
+  feat.querySelector(".chip").textContent = f.chip;
+  feat.querySelector("h2").textContent = f.title;
+  feat.querySelector("p").textContent = f.blurb;
+  feat.onclick = () => openStory(f.id);
+  $("hub-dots").innerHTML = STORIES.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("");
+  const list = hubTab === "mine" ? STORIES.filter(s => localStorage.getItem(s.save)) : STORIES;
+  const grid = $("hub-grid");
+  grid.innerHTML = "";
+  for (const s of list) {
+    const c = document.createElement("div");
+    c.className = "card";
+    c.innerHTML = `<div class="pic"><div class="ct"></div></div><h4></h4><small></small>`;
+    c.querySelector(".pic").style.backgroundImage = `url("${s.cover}")`;
+    c.querySelector(".ct").textContent = s.title;
+    c.querySelector("h4").textContent = s.title;
+    c.querySelector("small").textContent = s.short;
+    c.onclick = () => openStory(s.id);
+    grid.appendChild(c);
+  }
+  if (hubTab === "all") grid.insertAdjacentHTML("beforeend", `<div class="card soon"><div class="pic"><b>✦</b>Нові історії<br>незабаром</div></div>`);
+  else if (!list.length) grid.innerHTML = `<div class="hub-empty">Ти ще не почала жодної історії</div>`;
+  show("scr-hub");
+}
+function openStory(id) { if (id === "nytky") openMenu(); }
+document.querySelectorAll(".hub-tabs .tab").forEach(t => t.onclick = () => {
+  hubTab = t.dataset.tab;
+  document.querySelectorAll(".hub-tabs .tab").forEach(x => x.classList.toggle("on", x === t));
+  openHub();
+});
+$("btn-hub").onclick = openHub;
+
+// ---------- меню історії ----------
+const nextEp = ep => EPS[EPS.indexOf(ep) + 1];
+function openMenu() {
+  const sv = load();
+  const nx = sv && sv.done && nextEp(sv.ep);
+  $("btn-play").textContent = !sv ? "Грати" : nx ? `Серія ${epNum(nx)}` : sv.done ? "Переграти історію" : `Продовжити · Серія ${epNum(sv.ep)}`;
+  $("btn-restart").hidden = !sv;
+  const shown = !sv ? EPS[0] : nx || sv.ep;
+  $("ep-line").textContent = window.STORY[shown].title.replace(/^Серія (\d+)\. /, "Серія $1 · ");
+  $("cover").style.backgroundImage = `url("assets/ui/cover.jpg")`;
+  $("scr-menu").style.backgroundImage = `url("assets/ui/menu.jpg")`;
+  Sound.music(null);
+  show("scr-menu");
+}
+function startNew() {
+  S = fresh(); setCg("off");
+  useEp(EPS[0]);
+  save();
+  setSprite(null);
+  openPick("race");
+}
+function startEp(ep) {
+  useEp(ep);
+  Object.assign(S, { pos: { i: 0 }, gain: {}, done: false, bg: null, pinned: null, cg: null }); setCg("off");
+  save();
+  setSprite(null);
+  show("scr-game");
+  run();
+}
+$("btn-play").onclick = () => {
+  const sv = load();
+  if (!sv) return startNew();
+  S = sv;
+  useEp(S.ep);
+  if (S.done) return nextEp(S.ep) ? startEp(nextEp(S.ep)) : startNew();
+  Sound.music(S.music);
+  show("scr-game");
+  if (S.bg) setBg(S.bg); setCg(S.cg || "off", true);
+  run();
+};
+$("btn-end").onclick = () => nextEp(S.ep) ? startEp(nextEp(S.ep)) : openMenu();
+$("btn-restart").onclick = startNew;
+$("btn-settings").onclick = () => {
+  const _b = $("ep-line"); if (_b.dataset.sure !== "1") { _b.dataset.sure = "1"; _b._t = _b.textContent; _b.textContent = "Натисни ⚙ ще раз, щоб скинути весь прогрес"; setTimeout(() => { if (_b.dataset.sure === "1") { _b.dataset.sure = ""; _b.textContent = _b._t; } }, 3000); return; } _b.dataset.sure = ""; _b.textContent = _b._t; if (true) { localStorage.removeItem(SAVE_KEY); openMenu(); }
+};
+
+// для тестів: index.html#test=<рядок>,<зовнішність>,<одяг>[,end|pick][,ep2]
+const tm = location.hash.match(/^#test=(\d+),(\w+),(\w+)(?:,(\w*))?(?:,(ep\d+))?/);
+if (tm) {
+  localStorage.removeItem(SAVE_KEY);
+  S = fresh(); setCg("off");
+  useEp(tm[5] || EPS[0]);
+  S.race = tm[2]; S.outfit = tm[3]; S.pos = { i: +tm[1] };
+  S.stats["Співчуття"] = 3; S.gain["Співчуття"] = 3; S.stats["Рішучість"] = 2; S.gain["Рішучість"] = 2;
+  S.stats["Вілл"] = 2; S.gain["Вілл"] = 2; S.stats["Контроль"] = 1; S.gain["Контроль"] = 1;
+  if (tm[4] === "end") endEpisode();
+  else if (tm[4] === "pick") openPick("race");
+  else {
+    // відновити останній фон перед потрібним рядком
+    for (let i = 0; i < +tm[1]; i++) if (SCRIPT[i].t === "@bg") S.bg = SCRIPT[i].arg;
+    show("scr-game"); if (S.bg) setBg(S.bg); run();
+  }
+} else if (location.hash === "#story") openMenu();
+else openHub();
+window.__nytky = { get SCRIPT() { return SCRIPT; }, SCRIPTS, get S() { return S; }, Cut, setCg };
+})();
