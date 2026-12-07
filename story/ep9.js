@@ -223,6 +223,7 @@ window.STORY.ep9 = {
 
 ## СЦЕНА 6. КИНУТИЙ МЕЧ
 @bg elf_training
+@look klaus train
 @music tension
 @sfx market
 @show klaus
@@ -236,6 +237,7 @@ window.STORY.ep9 = {
 Аріан не встиг договорити. Клаус жбурнув меча на землю й помчав до лазарету.
 КЛАУС (думки): Чорт... тільки б із нею все було добре.
 
+@look klaus elf
 ## СЦЕНА 7. ПІДСЛУХАНА РОЗМОВА
 @bg mysterium_corridor
 @music night
