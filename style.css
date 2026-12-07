@@ -74,6 +74,30 @@ body { display: flex; align-items: center; justify-content: center; }
   background: repeating-linear-gradient(45deg, rgba(255,79,139,.06) 0 2cqw, transparent 2cqw 4cqw), #150a0f;
   border-style: dashed; color: var(--rose); font-size: 3.6cqw; text-align: center; padding: 0 4cqw; }
 .card.soon .pic b { font-size: 9cqw; color: var(--pink); }
+/* шестерня: перевірка серій */
+#scr-dev { background: radial-gradient(120% 60% at 50% 0%, #3a0f22 0%, #14080d 55%, var(--ink) 100%); }
+#btn-dev { flex: none; }
+.dev-body { position: absolute; inset: 0; overflow-y: auto; padding: 11cqh 6cqw 4cqh; scrollbar-width: none; }
+.dev-body::-webkit-scrollbar { display: none; }
+.dev-lock { margin-top: 18cqh; text-align: center; color: var(--cream); font-size: 4.4cqw; }
+.dev-lock input { display: block; width: 100%; margin: 2cqh 0; padding: 1.6cqh 4cqw; border-radius: 99px; text-align: center;
+  font-size: 5cqw; color: var(--cream); background: rgba(255,255,255,.06); border: 1px solid rgba(232,180,166,.6); outline: none; }
+.dev-err { min-height: 3cqh; margin-top: 1.4cqh; color: #ff7a9c; font-size: 3.6cqw; }
+.dev-stories { display: grid; grid-template-columns: 1fr 1fr; gap: 4cqw; }
+.dev-opts { display: flex; flex-direction: column; gap: 1.2cqh; margin-bottom: 2cqh; color: var(--rose); font-size: 3.6cqw; }
+.dev-opts select { margin-left: 2cqw; padding: .6cqh 2cqw; border-radius: 2cqw; background: #1a0d13; color: var(--cream);
+  border: 1px solid rgba(232,180,166,.5); font-size: 3.6cqw; }
+.dev-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3cqw; }
+.dev-ep { position: relative; height: 13cqh; border-radius: 3cqw; cursor: pointer; padding: 1cqh 1.5cqw; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6cqh;
+  background: linear-gradient(160deg, #4a1530, #1a0a12); border: 1px solid rgba(255,79,139,.55); color: var(--cream);
+  box-shadow: 0 0 3cqw rgba(255,79,139,.2); }
+.dev-ep b { font-size: 7cqw; color: var(--pink); line-height: 1; }
+.dev-ep small { font-size: 2.7cqw; line-height: 1.2; text-align: center; }
+.dev-ep.off { cursor: default; filter: grayscale(1); opacity: .45; box-shadow: none; background: #1c1a1b; border-color: #555; }
+.dev-ep.off b { color: #888; }
+.dev-ep.off::after { content: ""; position: absolute; left: -10%; right: -10%; top: 50%; height: 2px; background: #999; transform: rotate(-28deg); }
+#dev-restore { margin-top: 3cqh; }
 .hub-empty { grid-column: 1 / -1; text-align: center; color: #bfa29a; font-size: 3.6cqw; padding: 3cqh 0; }
 
 /* ---------- меню історії ---------- */
@@ -120,7 +144,8 @@ body { display: flex; align-items: center; justify-content: center; }
   backdrop-filter: blur(3px); }
 .box::before { content: ""; position: absolute; left: 6cqw; right: 6cqw; top: 0; height: 2px;
   background: linear-gradient(90deg, transparent, var(--pink), transparent); }
-.box.narr { padding-top: 2.4cqh; text-align: center; font-style: italic; color: #f3e2dd; }
+.box.narr { padding-top: 2.4cqh; text-align: center; font-style: italic; color: #f3e2dd;
+  bottom: auto; top: 50%; transform: translateY(-50%); min-height: 0; padding-bottom: 2.4cqh; }
 .box.think { background: rgba(38, 14, 28, .88); border-style: dashed; }
 .box.think .text { font-style: italic; }
 .name { position: absolute; top: -2.7cqh; left: 6cqw; background: linear-gradient(90deg, var(--pink2), var(--pink));
@@ -148,6 +173,11 @@ body { display: flex; align-items: center; justify-content: center; }
 .opt.paid { background: linear-gradient(90deg, rgba(120,14,58,.95), rgba(194,24,91,.92)); border-color: #ffb3cd; padding-right: 20cqw; }
 .opt .meta { display: block; margin-top: .6cqh; font-size: 3.2cqw; color: var(--rose); }
 .opt.paid .meta { color: #ffe1ea; }
+.opt .need { display: block; margin-top: .5cqh; font-size: 3.2cqw; color: #9fe3b0; font-weight: 600; }
+.opt.locked { opacity: .55; cursor: not-allowed; filter: grayscale(.6); }
+.opt.locked .need { color: #ffb0b0; }
+.opt.locked:hover { box-shadow: none; transform: none; }
+.feat .eps { font-size: 3.4cqw; color: var(--rose); font-weight: 700; margin: -1cqh 0 1.6cqh; letter-spacing: .2cqw; }
 .opt .cost { position: absolute; right: 3.5cqw; top: 50%; transform: translateY(-50%); font-size: 3.8cqw;
   background: rgba(0,0,0,.35); border-radius: 99px; padding: .4cqh 2.2cqw; }
 

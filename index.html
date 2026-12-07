@@ -10,7 +10,7 @@ try { localStorage.setItem("_t", "1"); localStorage.removeItem("_t"); }
 catch (e) { const m = {}; Object.defineProperty(window, "localStorage", { value: {
   getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } } }); }
 </script>
-<link rel="stylesheet" href="style.css?v=85">
+<link rel="stylesheet" href="style.css?v=89">
 </head>
 <body>
 <div id="phone">
@@ -18,6 +18,7 @@ catch (e) { const m = {}; Object.defineProperty(window, "localStorage", { value:
   <!-- ГОЛОВНЕ МЕНЮ ЗАСТОСУНКУ: усі історії -->
   <section id="scr-hub" class="screen">
     <div class="hub-top">
+      <button class="round" id="btn-dev" title="Перевірка серій">⚙</button>
       <div class="logo">✦ <b>Сторінки</b> кохання</div>
       <div class="pill gem">💎 <b>∞</b></div>
     </div>
@@ -29,6 +30,31 @@ catch (e) { const m = {}; Object.defineProperty(window, "localStorage", { value:
         <button class="tab" data-tab="mine">▶ Мої історії</button>
       </div>
       <div class="hub-grid" id="hub-grid"></div>
+    </div>
+  </section>
+
+  <!-- ПЕРЕВІРКА СЕРІЙ (шестерня, пароль) -->
+  <section id="scr-dev" class="screen">
+    <div class="hub-top">
+      <button class="round" id="dev-back" title="Назад">‹</button>
+      <div class="logo" id="dev-title">Перевірка серій</div>
+    </div>
+    <div class="dev-body">
+      <div class="dev-lock" id="dev-lock">
+        <p>Введи пароль</p>
+        <input id="dev-pass" type="password" inputmode="decimal" autocomplete="off">
+        <button class="btn-main" id="dev-ok">Відкрити</button>
+        <div class="dev-err" id="dev-err"></div>
+      </div>
+      <div class="dev-stories" id="dev-stories" hidden></div>
+      <div id="dev-eps" hidden>
+        <div class="dev-opts">
+          <label>Зовнішність <select id="dev-race"><option value="light">світла</option><option value="brunette">брюнетка</option><option value="dark">темна</option></select></label>
+          <label><input type="checkbox" id="dev-stats"> високі стати (відкрити замки)</label>
+        </div>
+        <div class="dev-grid" id="dev-grid"></div>
+        <button class="btn-ghost" id="dev-restore" hidden>Повернути мій прогрес</button>
+      </div>
     </div>
   </section>
 
@@ -44,7 +70,7 @@ catch (e) { const m = {}; Object.defineProperty(window, "localStorage", { value:
       <h1 class="menu-title"><span>історія</span>Нитки долі</h1>
       <div class="divider"></div>
       <div class="tags">таємниця · кохання · магія</div>
-      <p>Сирота Аврора нарешті вирвалася на волю й знайшла роботу на затишній фермі. Та за теплими вечерями ховаються нічні голоси, дивні вогні в лісі — і хлопець, якому наказали мовчати.</p>
+      <p>Після сиротинця Аврора їде працювати на ферму, сподіваючись нарешті на краще життя. Та привітні господарі приховують щось моторошне — і хлопець, якому наказали мовчати, знає про це більше, ніж може сказати.</p>
       <div class="ep-line" id="ep-line">Серія 1 · Нова домівка</div>
       <button class="btn-main" id="btn-play">Грати</button>
       <button class="btn-ghost" id="btn-restart" hidden>Почати спочатку</button>
@@ -121,20 +147,20 @@ catch (e) { const m = {}; Object.defineProperty(window, "localStorage", { value:
   </div>
 
 </div>
-<script src="assets/faces/faces.js?v=85"></script>
-<script src="story/ep1.js?v=85"></script>
-<script src="story/ep2.js?v=85"></script>
-<script src="story/ep3.js?v=85"></script>
-<script src="story/ep4.js?v=85"></script>
-<script src="story/ep5.js?v=85"></script>
-<script src="story/ep6.js?v=85"></script>
-<script src="story/ep7.js?v=85"></script>
-<script src="story/ep8.js?v=85"></script>
-<script src="story/ep9.js?v=85"></script>
-<script src="story/ep10.js?v=85"></script>
-<script src="story/ep11.js?v=85"></script>
-<script src="story/ep12.js?v=85"></script>
-<script src="story/ep13.js?v=85"></script>
-<script src="engine.js?v=85"></script>
+<script src="assets/faces/faces.js?v=89"></script>
+<script src="story/ep1.js?v=89"></script>
+<script src="story/ep2.js?v=89"></script>
+<script src="story/ep3.js?v=89"></script>
+<script src="story/ep4.js?v=89"></script>
+<script src="story/ep5.js?v=89"></script>
+<script src="story/ep6.js?v=89"></script>
+<script src="story/ep7.js?v=89"></script>
+<script src="story/ep8.js?v=89"></script>
+<script src="story/ep9.js?v=89"></script>
+<script src="story/ep10.js?v=89"></script>
+<script src="story/ep11.js?v=89"></script>
+<script src="story/ep12.js?v=89"></script>
+<script src="story/ep13.js?v=89"></script>
+<script src="engine.js?v=89"></script>
 </body>
 </html>
