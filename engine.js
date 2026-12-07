@@ -174,6 +174,62 @@ const BG = {
   // серія 13
   glow_fruit_path: ["Стежка світляних дерев", "#3a4a5a", "#0e1620"],
   royal_garden_night: ["Королівський сад", "#2a3a3a", "#08100e"],
+  // серія 14
+  dream_lake: ["Озеро у сні", "#3a4a58", "#0a1016"],
+  academy_hall: ["Академія Вищої Магії", "#6a6a80", "#1e1e2a"],
+  elf_house_map: ["Карта біля каміна", "#6a4a30", "#1a0e06"],
+  // серія 15
+  night_forest_lanterns: ["Нічний ліс", "#2a3440", "#06080c"],
+  rift_clearing: ["Розлом", "#3a5470", "#0a1420"],
+  human_street_night: ["Людське місто. Ніч", "#3a3a40", "#0c0c10"],
+  abandoned_house: ["Покинутий будинок", "#5a4636", "#120c08"],
+  // серія 16
+  memory_spheres: ["Спогади Клауса", "#2a2a40", "#06060e"],
+  grandma_hall: ["Дім бабусі Анжели", "#5a4a3a", "#140e08"],
+  old_oak_fields: ["Старий дуб", "#6a6a60", "#1e1e1a"],
+  field_road: ["Дорога між полями", "#7a7a6a", "#2a2a22"],
+  lilia_house: ["Дім Лілії", "#8a9a8a", "#2a3028"],
+  lilia_living: ["Вітальня Лілії", "#8a6a4a", "#2a1a10"],
+  // серія 17
+  lilia_wrecked: ["Розгромлена вітальня", "#6a5040", "#1a100a"],
+  cemetery_fog: ["Старий цвинтар", "#6a6e70", "#1a1c1e"],
+  hostel_reception: ["Хостел", "#8a6a40", "#201608"],
+  hostel_room: ["Кімната в хостелі", "#7a6a50", "#1a140c"],
+  hostel_bath: ["Ванна в хостелі", "#8a8a88", "#2a2a28"],
+  // серія 18
+  cemetery_day: ["Цвинтар Святого Михайла", "#7a7e78", "#2a2c28"],
+  garage: ["Старий гараж", "#4a4440", "#100e0c"],
+  // серія 19
+  margaret_ritual_room: ["Будинок Маргарет", "#3a2a2a", "#0c0606"],
+  cemetery_night: ["Цвинтар уночі", "#3a4048", "#080a0e"],
+  cemetery_crypt_night: ["Склеп", "#3a4450", "#080a10"],
+  city_rain_night: ["Нічне місто під дощем", "#2a3444", "#06080e"],
+  mysterium_square_night: ["Площа Містеріуму", "#3a4a6a", "#0a0e1a"],
+  will_mind: ["Темрява", "#1a1420", "#000000"],
+  mysterium_dark: ["Містеріум у темряві", "#2a2030", "#050308"],
+  fate_void: ["Простір між епохами", "#6a3030", "#100406"],
+  ancient_hill: ["Пагорб давнини", "#9ac080", "#3a5a30"],
+  ancient_forge: ["Стародавня кузня", "#a0502a", "#1a0804"],
+  throne_room_red: ["Тронна зала Ефаміра", "#6a2020", "#100404"],
+  mountain_temple: ["Храм Світла", "#7a7a88", "#1a1a24"],
+  forest_river_camp: ["Табір біля річки", "#5a4030", "#0a0806"],
+  gas_station_night: ["Заправка вночі", "#c8a060", "#1a1a24"],
+  exclusion_zone: ["Зона відчуження", "#6a6a60", "#1a1a16"],
+  mysterium_view: ["Пагорби Містеріуму", "#9ac0e0", "#4a7040"],
+  elf_outpost: ["Укриття", "#8a6a4a", "#1e140c"],
+  camp_tent_night: ["Намет", "#5a4a3a", "#0a0806"],
+  dark_forest_night: ["Нічний ліс", "#2a3a30", "#040806"],
+  ephamir_mind: ["Свідомість Ефаміра", "#3a2a40", "#050308"],
+  forest_morning_mist: ["Ранковий ліс", "#b8c8a8", "#4a5a3a"],
+  dark_ridge_rain: ["Темний хребет", "#4a4a50", "#0e0e12"],
+  poison_fog: ["Отруйний туман", "#8a8a7a", "#2a2a22"],
+  elerion_ruins: ["Руїни Елеріона", "#a0786a", "#2a1a14"],
+  elerion_grave: ["Під червоним деревом", "#8a3a2a", "#1a0a06"],
+  forest_stumps: ["Лісова галявина", "#4a5a3a", "#0e140a"],
+  elerion_storm: ["Битва в Елеріоні", "#4a3a40", "#0a0608"],
+  memorial_hill: ["Пагорб пам'яті", "#a8b0a0", "#3a4a3a"],
+  palace_garden_day: ["Палацовий сад", "#d8e8c8", "#6a8a5a"],
+  sunset_hill: ["Пагорб на заході сонця", "#f0b070", "#6a3a2a"],
 };
 
 // ---------- парсер сценарію ----------
@@ -274,7 +330,7 @@ function show(id) {
 
 // ---------- малювання ----------
 const bgCache = {};
-const CGV = 90; // версія крупних планів (кеш браузера)
+const CGV = 92; // версія крупних планів (кеш браузера)
 function setBg(key) {
   S.bg = key;
   if (key !== "ritual_clearing") Cut.stopThreads();
@@ -365,7 +421,12 @@ function setCg(arg, instant) {
   const rv = new Image();
   rv.onload = () => { if (S.cg === arg) im.style.backgroundImage = `url("${rv.src}")`; };
   // якщо картинки під обране вбрання ще нема — береться загальна (aurora_elf_light.jpg)
-  if (name !== name0) rv.onerror = () => { rv.onerror = null; rv.src = `assets/cg/${name0.replace(/_?\{outfit\}/, "")}_${S.race}.jpg?v=${CGV}`; };
+  // якщо картинки зовсім нема — сцена йде без крупного плану, а не на чорному екрані
+  const noCg = () => { if (S.cg === arg) { box.classList.remove("on", "zoom"); box.hidden = true; $("sprite").style.visibility = ""; } };
+  rv.onerror = () => {
+    if (name !== name0 && !rv._alt) { rv._alt = 1; rv.src = `assets/cg/${name0.replace(/_?\{outfit\}/, "")}_${S.race}.jpg?v=${CGV}`; return; }
+    const p = new Image(); p.onerror = noCg; p.src = `assets/cg/${name}.jpg?v=${CGV}`;
+  };
   rv.src = `assets/cg/${name}_${S.race}.jpg?v=${CGV}`;
   im.style.transformOrigin = `${x}% ${y}%`;
   box.style.setProperty("--z", z);
