@@ -10,7 +10,7 @@ try { localStorage.setItem("_t", "1"); localStorage.removeItem("_t"); }
 catch (e) { const m = {}; Object.defineProperty(window, "localStorage", { value: {
   getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } } }); }
 </script>
-<link rel="stylesheet" href="style.css?v=89">
+<link rel="stylesheet" href="style.css?v=90">
 </head>
 <body>
 <div id="phone">
@@ -42,7 +42,7 @@ catch (e) { const m = {}; Object.defineProperty(window, "localStorage", { value:
     <div class="dev-body">
       <div class="dev-lock" id="dev-lock">
         <p>Введи пароль</p>
-        <input id="dev-pass" type="password" inputmode="decimal" autocomplete="off">
+        <input id="dev-pass" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocapitalize="off" spellcheck="false">
         <button class="btn-main" id="dev-ok">Відкрити</button>
         <div class="dev-err" id="dev-err"></div>
       </div>
@@ -147,20 +147,20 @@ catch (e) { const m = {}; Object.defineProperty(window, "localStorage", { value:
   </div>
 
 </div>
-<script src="assets/faces/faces.js?v=89"></script>
-<script src="story/ep1.js?v=89"></script>
-<script src="story/ep2.js?v=89"></script>
-<script src="story/ep3.js?v=89"></script>
-<script src="story/ep4.js?v=89"></script>
-<script src="story/ep5.js?v=89"></script>
-<script src="story/ep6.js?v=89"></script>
-<script src="story/ep7.js?v=89"></script>
-<script src="story/ep8.js?v=89"></script>
-<script src="story/ep9.js?v=89"></script>
-<script src="story/ep10.js?v=89"></script>
-<script src="story/ep11.js?v=89"></script>
-<script src="story/ep12.js?v=89"></script>
-<script src="story/ep13.js?v=89"></script>
-<script src="engine.js?v=89"></script>
+<script src="assets/faces/faces.js?v=90"></script>
+<script src="story/ep1.js?v=90"></script>
+<script src="story/ep2.js?v=90"></script>
+<script src="story/ep3.js?v=90"></script>
+<script src="story/ep4.js?v=90"></script>
+<script src="story/ep5.js?v=90"></script>
+<script src="story/ep6.js?v=90"></script>
+<script src="story/ep7.js?v=90"></script>
+<script src="story/ep8.js?v=90"></script>
+<script src="story/ep9.js?v=90"></script>
+<script src="story/ep10.js?v=90"></script>
+<script src="story/ep11.js?v=90"></script>
+<script src="story/ep12.js?v=90"></script>
+<script src="story/ep13.js?v=90"></script>
+<script src="engine.js?v=90"></script>
 </body>
 </html>

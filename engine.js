@@ -274,7 +274,7 @@ function show(id) {
 
 // ---------- малювання ----------
 const bgCache = {};
-const CGV = 89; // версія крупних планів (кеш браузера)
+const CGV = 90; // версія крупних планів (кеш браузера)
 function setBg(key) {
   S.bg = key;
   if (key !== "ritual_clearing") Cut.stopThreads();
@@ -1015,7 +1015,7 @@ $("btn-settings").onclick = () => {
   const _b = $("ep-line"); if (_b.dataset.sure !== "1") { _b.dataset.sure = "1"; _b._t = _b.textContent; _b.textContent = "Натисни ⚙ ще раз, щоб скинути весь прогрес"; setTimeout(() => { if (_b.dataset.sure === "1") { _b.dataset.sure = ""; _b.textContent = _b._t; } }, 3000); return; } _b.dataset.sure = ""; _b.textContent = _b._t; if (true) { localStorage.removeItem(SAVE_KEY); openMenu(); }
 };
 
-// ---------- шестерня: перевірка окремих серій (пароль 4.0) ----------
+// ---------- шестерня: перевірка окремих серій (пароль 1212) ----------
 const DEV_KEY = "nytky_dev_unlocked", DEV_BACKUP = SAVE_KEY + "_backup";
 function devView(which) {
   $("dev-lock").hidden = which !== "lock";
@@ -1076,7 +1076,9 @@ function devStart(ep) {
 }
 $("btn-dev").onclick = openDev;
 $("dev-ok").onclick = () => {
-  if ($("dev-pass").value.trim().replace(",", ".") === "4.0") { localStorage.setItem(DEV_KEY, "1"); devStories(); }
+  // пароль 1212 (пробіли й інші знаки з телефонної клавіатури ігноруються)
+  const digits = $("dev-pass").value.replace(/[^0-9]/g, "");
+  if (digits === "1212") { localStorage.setItem(DEV_KEY, "1"); devStories(); }
   else { $("dev-err").textContent = "Неправильний пароль"; $("dev-pass").select(); }
 };
 $("dev-pass").onkeydown = e => { if (e.key === "Enter") $("dev-ok").click(); };
