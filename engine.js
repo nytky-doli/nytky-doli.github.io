@@ -8,8 +8,8 @@ const CHAR_STATS = ["Рішучість", "Співчуття", "Проникл�
 const POWER_STATS = ["Магія", "Контроль", "Сила"];
 const LOVE_STATS = ["Вілл", "Клаус"];
 
-const SPEAKERS = { "АВРОРА": "aurora", "ДЕНІЕЛ": "daniel", "МАРГАРЕТ": "margaret", "ВІЛЛ": "will", "КЛАУС": "klaus", "МЕЙН": "mein", "ІНГРІД": "ingrid", "АРІАН": "arian", "ЕЛЬФ": "arian", "ТАВЕРС": "tavers", "ЗАРІНА": "zarina" };
-const NAME_CASE = { aurora: "Аврора", daniel: "Деніел", margaret: "Маргарет", will: "Вілл", klaus: "Клаус", mein: "Місіс Мейн", ingrid: "Інгрід", arian: "Аріан", tavers: "Таверс", zarina: "Заріна" };
+const SPEAKERS = { "АВРОРА": "aurora", "ДЕНІЕЛ": "daniel", "МАРГАРЕТ": "margaret", "ВІЛЛ": "will", "КЛАУС": "klaus", "МЕЙН": "mein", "ІНГРІД": "ingrid", "АРІАН": "arian", "ЕЛЬФ": "arian", "ТАВЕРС": "tavers", "ЗАРІНА": "zarina", "ЕЛІС": "elis", "НАЙМАНЕЦЬ": "mercenary" };
+const NAME_CASE = { aurora: "Аврора", daniel: "Деніел", margaret: "Маргарет", will: "Вілл", klaus: "Клаус", mein: "Місіс Мейн", ingrid: "Інгрід", arian: "Аріан", tavers: "Таверс", zarina: "Заріна", elis: "Еліс", mercenary: "Найманець" };
 // підпис, коли персонаж ще не назвався (той самий спрайт, інше ім'я)
 const SPEAKER_LABEL = { "ЕЛЬФ": "Темноволосий ельф", "ПРИВИД": "Тінь Аврори" };
 
@@ -28,10 +28,15 @@ const OUTFITS = {
   ],
   // серія 6: ельфійське вбрання (скромні безкоштовні, гарніші — за діаманти)
   elf: [
-    { id: "elfshirt", name: "Сорочка й корсет", note: "Біла сорочка, шкіряний корсет, лосини" },
-    { id: "elfdress", name: "Лляна сукня", note: "Проста світла сукня мандрівниці" },
-    { id: "elfsilk", name: "Шовкова сукня", note: "Смарагдовий шовк із золотою вишивкою", cost: 20 },
-    { id: "elfgown", name: "Сукня зоряної ночі", note: "Темно-синя сукня зі срібними нитками", cost: 30 },
+    { id: "elfgreen", name: "Лісова сукня", note: "Темно-зелена, з корсетом і розрізом" },
+    { id: "elfgreen_short", name: "Коротка лісова сукня", note: "Відкриті плечі, високі чоботи" },
+    { id: "elfgreen_mini", name: "Сукня мандрівниці", note: "Коротка, з корсетом і черевиками", cost: 20 },
+  ],
+  // серія 11: сукня для коронації (після коронації Аврора перевдягається назад: @outfit back)
+  gala: [
+    { id: "elfgown", name: "Сукня зоряної ночі", note: "Темно-синя, зі срібними візерунками" },
+    { id: "gala_crimson", name: "Багряний оксамит", note: "Червоний оксамит із золотою вишивкою", cost: 20 },
+    { id: "gala_silver", name: "Місячне срібло", note: "Срібляста, з перлами й діадемою", cost: 30 },
   ],
 };
 const MAKEUPS = [
@@ -330,7 +335,7 @@ function show(id) {
 
 // ---------- малювання ----------
 const bgCache = {};
-const CGV = 92; // версія крупних планів (кеш браузера)
+const CGV = 93; // версія крупних планів (кеш браузера)
 function setBg(key) {
   S.bg = key;
   if (key !== "ritual_clearing") Cut.stopThreads();
@@ -725,7 +730,10 @@ function run() {
         break;
       case "@endif": break;
       case "@end": return endEpisode();
-      case "@outfit": save(); return openPick("outfit", ins.arg || "farm");
+      case "@outfit":
+        if (ins.arg === "back") { if (S.prevOutfit) S.outfit = S.prevOutfit; break; }
+        if (ins.arg === "gala") S.prevOutfit = S.outfit;
+        save(); return openPick("outfit", ins.arg || "farm");
       case "@hair": save(); return openPick("hair");
       case "@makeup": save(); return openPick("makeup");
       case "@room": save(); return openRoom();
@@ -1129,7 +1137,7 @@ function devStart(ep) {
   S = fresh(); S.dev = true;
   S.race = $("dev-race").value;
   const n = epNum(ep);
-  S.outfit = n >= 7 ? "elfshirt" : n === 1 ? "base" : "cream";
+  S.outfit = n >= 7 ? "elfgreen" : n === 1 ? "base" : "cream";
   S.room = "mid";
   if ($("dev-stats").checked) for (const k of [...CHAR_STATS, ...POWER_STATS, ...LOVE_STATS]) S.stats[k] = 20;
   if (ep === EPS[0]) { setCg("off"); useEp(ep); save(); setSprite(null); return openPick("race"); }
