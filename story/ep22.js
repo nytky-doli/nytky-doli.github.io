@@ -57,7 +57,7 @@ window.STORY.ep22 = {
 ?.
 @cg off
 @show will
-@look will dark
+@look will dark_king
 ЕФАМІР: Ти чуєш його?
 Він ніби весь цей час знав, що вона дивиться. Повільна усмішка.
 ЕФАМІР: Добре. Тоді дивись уважно.
@@ -68,7 +68,7 @@ window.STORY.ep22 = {
 ВІЛЛ: Допоможи мені... Не дай мені зникнути...
 @sfx snip
 @show
-@look will off
+@look will king
 Нитка обірвалася.
 
 ## СЦЕНА 3. ДОСИТЬ
