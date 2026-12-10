@@ -294,6 +294,29 @@ body { display: flex; align-items: center; justify-content: center; }
 .round.off { opacity: .45; text-decoration: line-through; }
 
 
+/* ---------- правки 2026-12-10 ---------- */
+/* крупний план: текст автора знизу, щоб не закривав картинку */
+#scr-game.cgon .box.narr { top: auto; bottom: 4cqh; transform: none; }
+/* вибір зовнішності і гардероб: фон-гардероб */
+#scr-pick .bg { background-size: cover; background-position: center;
+  background-image: radial-gradient(90% 60% at 50% 35%, #5a2a3c 0%, #2a1119 60%, #120a0e 100%); }
+.pick-close { position: absolute; top: 2.2cqh; right: 3cqw; z-index: 20; }
+#btn-wardrobe { font-size: 4.4cqw; }
+.end-gift { align-self: center; margin-top: 1.6cqh; padding: 1cqh 6cqw; border-radius: 99px; font-weight: 700; font-size: 4.2cqw;
+  color: #fff; background: linear-gradient(90deg, rgba(120,14,58,.95), rgba(194,24,91,.92)); border: 1px solid #ffb3cd;
+  box-shadow: 0 0 4cqw rgba(255,79,139,.5); }
+.info-lead { font-size: 3.6cqw; line-height: 1.4; color: #f0dcd6; margin: 1cqh 0 1.4cqh; text-align: center; }
+.info-row { display: flex; flex-direction: column; gap: .3cqh; padding: 1cqh 3.5cqw; margin-bottom: 1cqh; border-radius: 3cqw;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(232,180,166,.3); }
+.info-row b { color: var(--pink); font-size: 4cqw; }
+.info-row span { font-size: 3.5cqw; line-height: 1.35; color: var(--cream); }
+
+/* невдача: червоний екран */
+#scr-game.failon::after { content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  background: radial-gradient(80% 60% at 50% 50%, rgba(140,0,20,.35), rgba(90,0,10,.85)); animation: failin .6s ease-out; }
+#scr-game.failon .box { z-index: 6; border-color: #ff4a5c; background: rgba(60,4,12,.92); font-weight: 700; font-style: normal; color: #ffd0d6; font-size: 1.1em; }
+@keyframes failin { from { opacity: 0; } to { opacity: 1; } }
+
 /* веб-версія для телефона */
 html, body { height: 100dvh; }
 #phone { height: 100dvh; width: calc(100dvh * 9 / 16); max-height: calc(100vw * 16 / 9); }

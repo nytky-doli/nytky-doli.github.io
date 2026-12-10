@@ -4,9 +4,24 @@ const $ = id => document.getElementById(id);
 const SAVE_KEY = "nytky_save_v1";
 
 // ---------- довідники ----------
-const CHAR_STATS = ["Рішучість", "Співчуття", "Проникливість", "Незалежність", "Хитрість"];
+const CHAR_STATS = ["Рішучість", "Співчуття", "Проникливість", "Незалежність", "Репутація"];
 const POWER_STATS = ["Магія", "Контроль", "Сила"];
 const LOVE_STATS = ["Вілл", "Клаус"];
+// «Хитрість» прибрано (те саме, що Проникливість): старі теги сценарію рахуються в Проникливість
+const STAT_ALIAS = { "Хитрість": "Проникливість" };
+const statName = k => STAT_ALIAS[k] || k;
+// Магія, Контроль і Сила з'являються лише у світі ельфів (з цієї серії)
+const ELF_FROM = 6;
+// що означає кожен стат — показується перед першим вибором
+const STAT_INFO = {
+  "Рішучість": "Аврора діє швидко й сміливо, не боїться брати ситуацію у свої руки.",
+  "Співчуття": "Аврора керується серцем і емоціями — люди відчувають її тепло.",
+  "Проникливість": "Аврора бачить прихований зміст, краще читає людей і помічає брехню.",
+  "Незалежність": "Аврора сама вирішує, як жити, і не дає собою керувати.",
+  "Репутація": "💎 Преміальний стат: авторитет Аврори — наскільки до неї прислухаються інші.",
+};
+// діаманти: стартовий запас і подарунки за проходження
+const GEMS_START = 100, GEMS_EP1 = 50, GEMS_EP = 5, GEMS_STORY = 100;
 
 const SPEAKERS = { "АВРОРА": "aurora", "ДЕНІЕЛ": "daniel", "МАРГАРЕТ": "margaret", "ВІЛЛ": "will", "КЛАУС": "klaus", "МЕЙН": "mein", "ІНГРІД": "ingrid", "АРІАН": "arian", "ЕЛЬФ": "arian", "ТАВЕРС": "tavers", "ЗАРІНА": "zarina", "ЕЛІС": "elis", "НАЙМАНЕЦЬ": "mercenary" };
 const NAME_CASE = { aurora: "Аврора", daniel: "Деніел", margaret: "Маргарет", will: "Вілл", klaus: "Клаус", mein: "Місіс Мейн", ingrid: "Інгрід", arian: "Аріан", tavers: "Таверс", zarina: "Заріна", elis: "Еліс", mercenary: "Найманець" };
@@ -26,19 +41,49 @@ const OUTFITS = {
     { id: "brown", name: "Коричневе худі й шорти" },
     { id: "sport", name: "Чорний топ і шорти", cost: 20 },
   ],
+  // серія 5: перед порятунком Вілла — одяг для лісу
+  hike: [
+    { id: "brown", name: "Старе худі й шорти", note: "Те, що було під рукою" },
+    { id: "hike_flannel", name: "Фланель і джинси", note: "Картата сорочка, джинси, туристичні черевики", cost: 15 },
+    { id: "hike_parka", name: "Оливкова парка", note: "Парка, светр із горлом, легінси", cost: 20 },
+    { id: "hike_suede", name: "Замша й високі чоботи", note: "Замшева куртка, джинси, чоботи", cost: 25 },
+  ],
   // серія 6: ельфійське вбрання (скромні безкоштовні, гарніші — за діаманти)
   elf: [
     { id: "elfgreen", name: "Лісова сукня", note: "Темно-зелена, з корсетом і розрізом" },
-    { id: "elfgreen_short", name: "Коротка лісова сукня", note: "Відкриті плечі, високі чоботи" },
-    { id: "elfgreen_mini", name: "Сукня мандрівниці", note: "Коротка, з корсетом і черевиками", cost: 20 },
+    { id: "elf_sky", name: "Небесна сукня", note: "Блакитна, коротка, зі срібним пояском" },
+    { id: "elf_wine", name: "Винна сукня", note: "Бордова, з корсетом і мереживом", cost: 20 },
+    { id: "elfgreen_mini", name: "Сукня мандрівниці", note: "Коротка, з корсетом і черевиками", cost: 25 },
+    { id: "elfgreen_short", name: "Коротка лісова сукня", note: "Відкриті плечі, високі чоботи", hidden: true },
+  ],
+  // серія 8: на Раду Містеріуму — офіційний ельфійський стиль
+  council: [
+    { id: "council_grey", name: "Сіра сукня з накидкою", note: "Скромна, з брошкою-листком" },
+    { id: "council_sand", name: "Пісочна сукня", note: "Скромна, з корсетом-жилетом" },
+    { id: "council_ivory", name: "Слонова кістка й золото", note: "Висока горловина, коса-корона", cost: 25 },
+    { id: "council_violet", name: "Фіалковий шовк", note: "Срібна вишивка, обруч, коса набік", cost: 35 },
+  ],
+  // серія 8: перше тренування — зручний ельфійський одяг
+  train: [
+    { id: "train_leaf", name: "Лляний тренувальний", note: "Оливковий топ і вільні штани" },
+    { id: "train_linen", name: "Туніка й легінси", note: "Проста кремова туніка" },
+    { id: "train_leather", name: "Шкіряний корсет", note: "Корсет, штани з накладками, наручі", cost: 15 },
+    { id: "train_dress", name: "Легке м'ятне плаття", note: "Коротке, з шортами під спідницею", cost: 25 },
+    { id: "train_silk", name: "Опівнічний шовк", note: "Срібна вишивка, наручі, легка спідниця", cost: 30 },
   ],
   // серія 11: сукня для коронації (після коронації Аврора перевдягається назад: @outfit back)
   gala: [
+    { id: "gala_rose", name: "Рожева мрія", note: "Ніжна, з вишитими квітами" },
     { id: "elfgown", name: "Сукня зоряної ночі", note: "Темно-синя, зі срібними візерунками" },
     { id: "gala_crimson", name: "Багряний оксамит", note: "Червоний оксамит із золотою вишивкою", cost: 20 },
     { id: "gala_silver", name: "Місячне срібло", note: "Срібляста, з перлами й діадемою", cost: 30 },
+    { id: "gala_emerald", name: "Смарагдова королева", note: "Смарагд і золото, довгий шлейф", cost: 40 },
   ],
 };
+// гардероб: одяг людського світу і світу ельфів (переодягатися можна лише в межах свого світу)
+const ELF_SETS = ["elf", "council", "train", "gala"];
+const outfitSet = id => Object.keys(OUTFITS).find(s => OUTFITS[s].some(o => o.id === id));
+const outfitInfo = id => { for (const s in OUTFITS) { const o = OUTFITS[s].find(o => o.id === id); if (o) return o; } return { id, name: id }; };
 const MAKEUPS = [
   { id: "nude", name: "Природна краса", note: "Без макіяжу" },
   { id: "gloss", name: "Блиск і легкі тіні", note: "Персикові тіні, блиск для губ" },
@@ -275,8 +320,12 @@ function parseOpt(s) {
     else if (tag.startsWith("#")) opt.flags.push(tag.slice(1));
     else if (tag === "приховано") opt.hidden = true;
     else if (tag === "повтор") opt.retry = true;
-    else if ((mm = tag.match(/^потрібно\s+(\S+)\s+(\d+)$/))) opt.req[mm[1]] = +mm[2];
-    else if ((mm = tag.match(/^\+\s*(\S+)(?:\s+(\d+))?$/))) opt.stats[mm[1]] = (opt.stats[mm[1]] || 0) + (mm[2] ? +mm[2] : 1);
+    else if ((mm = tag.match(/^потрібно\s+(\S+)\s+(\d+)$/))) opt.req[statName(mm[1])] = +mm[2];
+    else if ((mm = tag.match(/^([+\-−])\s*(\S+)(?:\s+(\d+))?$/))) {
+      // [+Вілл 2] — плюс; [-Клаус 3] — мінус (мінуси до стосунків діють і для безкоштовних виборів)
+      const k = statName(mm[2]), v = (mm[3] ? +mm[3] : 1) * (mm[1] === "+" ? 1 : -1);
+      opt.stats[k] = (opt.stats[k] || 0) + v;
+    }
   }
   if (opt.text.startsWith("💎")) opt.text = opt.text.replace(/^💎\s*/, "");
   return opt;
@@ -307,10 +356,31 @@ function fresh() {
   const stats = {};
   [...CHAR_STATS, ...POWER_STATS, ...LOVE_STATS].forEach(k => stats[k] = 0);
   return { ep: EPS[0], race: "light", outfit: "base", hair: "loose", makeup: "nude", stats, flags: {}, gain: {},
-           pos: { i: 0 }, bg: null, pinned: null, done: false };
+           pos: { i: 0 }, bg: null, pinned: null, done: false, gems: GEMS_START, owned: [], rewarded: {} };
 }
 const save = () => localStorage.setItem(SAVE_KEY, JSON.stringify(S));
-function load() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && !s.ep) s.ep = EPS[0]; return s; } catch { return null; } }
+// старі збереження: Хитрість -> Проникливість, гаманець діамантів, гардероб
+function migrate(s) {
+  if (!s) return s;
+  if (!s.ep) s.ep = EPS[0];
+  if (s.stats && s.stats["Хитрість"]) { s.stats["Проникливість"] = (s.stats["Проникливість"] || 0) + s.stats["Хитрість"]; }
+  if (s.stats) { delete s.stats["Хитрість"]; if (s.stats["Репутація"] == null) s.stats["Репутація"] = 0; }
+  if (s.gems == null) s.gems = GEMS_START;
+  if (!s.owned) s.owned = s.outfit && s.outfit !== "base" ? [s.outfit] : [];
+  if (!s.rewarded) s.rewarded = {};
+  return s;
+}
+function load() { try { return migrate(JSON.parse(localStorage.getItem(SAVE_KEY))); } catch { return null; } }
+// ---------- діаманти ----------
+const gemsInf = () => S && (S.dev || S.test);
+function drawGems() { const s = S || load(); document.querySelectorAll(".pill.gem b").forEach(b => b.textContent = !s ? GEMS_START : s.dev || s.test ? "∞" : s.gems); }
+// списати діаманти; false — якщо не вистачає
+function spend(cost) {
+  if (!cost || gemsInf()) return true;
+  if ((S.gems || 0) < cost) { toast(`Не вистачає діамантів: потрібно 💎 ${cost}`); return false; }
+  S.gems -= cost; drawGems(); return true;
+}
+const powerOn = () => epNum(S.ep) >= ELF_FROM;
 
 // ---------- навігація по сценарію ----------
 function instrAt(p) {
@@ -331,11 +401,12 @@ function nextPos(p) {
 // ---------- екрани ----------
 function show(id) {
   document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
+  drawGems();
 }
 
 // ---------- малювання ----------
 const bgCache = {};
-const CGV = 93; // версія крупних планів (кеш браузера)
+const CGV = 96; // версія крупних планів (кеш браузера)
 function setBg(key) {
   S.bg = key;
   if (key !== "ritual_clearing") Cut.stopThreads();
@@ -366,11 +437,12 @@ function setBg(key) {
 }
 function auroraSrc(race = S.race, outfit = S.outfit, hair = S.hair) {
   const h = outfit !== "base" && hair && hair !== "loose" ? "_" + hair : "";
-  return `assets/chars/aurora_${race}_${outfit}${h}.png`;
+  return `assets/chars/aurora_${race}_${outfit}${h}.png?v=${CGV}`;
 }
 // якщо якогось образу ще нема — показати найближчий наявний
 function withFallback(img, src) {
-  const chain = [src, src.replace(/_(ponytail|braid)\.png$/, ".png"), src.replace(/_[a-z]+(_(ponytail|braid))?\.png$/, "_base.png")];
+  const q = (src.match(/\?.*$/) || [""])[0], s0 = src.replace(/\?.*$/, "");
+  const chain = [s0, s0.replace(/_(ponytail|braid)\.png$/, ".png"), s0.replace(/_[a-z]+(_(ponytail|braid))?\.png$/, "_base.png")].map(s => s + q);
   let k = 0;
   img.onerror = () => { k++; if (k < chain.length) img.src = chain[k]; };
   img.src = chain[0];
@@ -383,7 +455,7 @@ function faceSrc(key, expr, makeup, race = S.race) {
   const info = FACES.chars[fk];
   if (!info) return null;
   const e = info.expr.includes(expr) ? expr : "neutral";
-  return info.makeup ? `assets/faces/${fk}_${e}_${makeup || S.makeup || "nude"}.png` : `assets/faces/${key}_${e}.png`;
+  return (info.makeup ? `assets/faces/${fk}_${e}_${makeup || S.makeup || "nude"}.png` : `assets/faces/${key}_${e}.png`) + `?v=${CGV}`;
 }
 // малює персонажа у контейнері: <div><img.body><img.face></div>
 function drawChar(wrap, bodySrc, key, expr, makeup, onReady, race) {
@@ -405,7 +477,7 @@ function drawChar(wrap, bodySrc, key, expr, makeup, onReady, race) {
   body.dataset.src = bodySrc;
   body.onload = () => { if (body.dataset.src === bodySrc) place(); };
   if (key === "aurora") withFallback(body, bodySrc);
-  else { body.onerror = () => { body.onerror = null; body.src = `assets/chars/${key}.png`; }; body.src = bodySrc; }
+  else { body.onerror = () => { body.onerror = null; body.src = `assets/chars/${key}.png?v=${CGV}`; }; body.src = bodySrc; }
 }
 let curExpr = "neutral";
 // крупний план: @cg назва [x% y% зум] — картинка assets/cg/<назва>.jpg на весь екран,
@@ -415,19 +487,19 @@ function setCg(arg, instant) {
   const [name0, x = 50, y = 40, z = 1.25] = (arg || "off").split(/\s+/);
   const name = name0.replace("{outfit}", S.outfit || "base");
   if (!name || name === "off") {
-    S.cg = null; box.classList.remove("on");
+    S.cg = null; box.classList.remove("on"); $("scr-game").classList.remove("cgon");
     clearTimeout(box._h); box._h = setTimeout(() => { if (!S.cg) box.hidden = true; }, 900);
     $("sprite").style.visibility = "";
     return;
   }
-  S.cg = arg; clearTimeout(box._h);
+  S.cg = arg; clearTimeout(box._h); $("scr-game").classList.add("cgon");
   // якщо на картинці є Аврора — береться варіант під її зовнішність (назва_light.jpg тощо)
   im.style.backgroundImage = `url("assets/cg/${name}.jpg?v=${CGV}")`;
   const rv = new Image();
   rv.onload = () => { if (S.cg === arg) im.style.backgroundImage = `url("${rv.src}")`; };
   // якщо картинки під обране вбрання ще нема — береться загальна (aurora_elf_light.jpg)
   // якщо картинки зовсім нема — сцена йде без крупного плану, а не на чорному екрані
-  const noCg = () => { if (S.cg === arg) { box.classList.remove("on", "zoom"); box.hidden = true; $("sprite").style.visibility = ""; } };
+  const noCg = () => { if (S.cg === arg) { box.classList.remove("on", "zoom"); box.hidden = true; $("scr-game").classList.remove("cgon"); $("sprite").style.visibility = ""; } };
   rv.onerror = () => {
     if (name !== name0 && !rv._alt) { rv._alt = 1; rv.src = `assets/cg/${name0.replace(/_?\{outfit\}/, "")}_${S.race}.jpg?v=${CGV}`; return; }
     const p = new Image(); p.onerror = noCg; p.src = `assets/cg/${name}.jpg?v=${CGV}`;
@@ -447,7 +519,7 @@ function setCg(arg, instant) {
 // змінний одяг персонажів: @look klaus elf -> assets/chars/klaus_elf.png; @look klaus off -> звичайний
 function charSrc(key) {
   const look = S.looks && S.looks[key];
-  return `assets/chars/${key}${look ? "_" + look : ""}.png`;
+  return `assets/chars/${key}${look ? "_" + look : ""}.png?v=${CGV}`;
 }
 function recomputeLooks() {
   // образи персонажів з усіх попередніх серій і поточної до місця гри (верхній рівень сценарію)
@@ -539,7 +611,7 @@ const Sound = (() => {
   }
   function sfx(key) {
     if (!on || !key) return;
-    const a = new Audio(`assets/audio/sfx_${key}.mp3`);
+    const a = new Audio(`assets/audio/sfx_${key}.mp3?v=${CGV}`);
     a.volume = 0.85;
     a.play().catch(() => {});
   }
@@ -722,9 +794,15 @@ function run() {
       case "@video": save(); waiting = "cut"; return Cut.video(ins.arg, advance);
       case "@if":
         // @if прапор — якщо є; @if !прапор — якщо немає
-        if (ins.arg.startsWith("!") ? !!S.flags[ins.arg.slice(1)] : !S.flags[ins.arg]) {
+        // кілька умов через пробіл — мають виконуватися всі: @if teplo !vtekla
+        if (!ins.arg.split(/\s+/).every(c => c.startsWith("!") ? !S.flags[c.slice(1)] : !!S.flags[c])) {
           let p = nextPos(S.pos);
-          while (instrAt(p) && instrAt(p).t !== "@endif") p = nextPos(p);
+          // вкладені @if … @endif усередині пропускаються цілком
+          for (let depth = 0; instrAt(p); p = nextPos(p)) {
+            const t = instrAt(p).t;
+            if (t === "@if") depth++;
+            else if (t === "@endif") { if (!depth) break; depth--; }
+          }
           S.pos = p;
         }
         break;
@@ -732,11 +810,15 @@ function run() {
       case "@end": return endEpisode();
       case "@outfit":
         if (ins.arg === "back") { if (S.prevOutfit) S.outfit = S.prevOutfit; break; }
-        if (ins.arg === "gala") S.prevOutfit = S.outfit;
+        // святковий/офіційний/тренувальний одяг: запам'ятати повсякденний, щоб потім повернутися (@outfit back)
+        if (["council", "train", "gala"].includes(ins.arg) && !["council", "train", "gala"].includes(outfitSet(S.outfit))) S.prevOutfit = S.outfit;
         save(); return openPick("outfit", ins.arg || "farm");
       case "@hair": save(); return openPick("hair");
       case "@makeup": save(); return openPick("makeup");
       case "@room": save(); return openRoom();
+      case "@statsinfo": save(); return openStatsInfo();
+      // невдача: червоний екран з написом, далі (для [повтор]) — назад до вибору
+      case "@fail": save(); return display({ t: "narr", text: ins.arg || "Ви зазнали невдачі. Спробуйте ще раз", fail: true });
       case "say": case "narr": save(); preloadAhead(); return display(ins);
       case "choice": save(); preloadAhead(); return displayChoice(ins);
       default: console.warn("невідома команда", ins);
@@ -751,6 +833,8 @@ function advance() {
 
 function display(ins) {
   waiting = "click";
+  $("scr-game").classList.toggle("failon", !!ins.fail);
+  if (ins.fail) Sound.sfx("fail");
   $("choices").innerHTML = "";
   const box = $("box");
   box.hidden = false;
@@ -800,20 +884,25 @@ function displayChoice(ins) {
     wrap.appendChild(b);
   });
 }
-const fmtStats = st => Object.entries(st).map(([k, v]) => (LOVE_STATS.includes(k) ? "♥ " : "+") + (v > 1 ? v + " " : "") + k).join("   ");
+const fmtStats = st => Object.entries(st).map(([k, v]) => v < 0 ? `${LOVE_STATS.includes(k) ? "💔 " : ""}−${-v} ${k}`
+  : (LOVE_STATS.includes(k) ? "♥ " : "+") + (v > 1 ? v + " " : "") + k).join("   ");
 
 function choose(ins, oi) {
   const o = ins.opts[oi];
-  // стосунки з фаворитами (Вілл, Клаус) ростуть лише від преміальних виборів 💎
+  if (!spend(o.cost)) return;
+  // любовна сцена (є преміальний вибір зі стосунками): безкоштовні варіанти не дають нічого, крім мінусів
+  const loveScene = ins.opts.some(x => x.cost && LOVE_STATS.some(k => x.stats[k] > 0));
   const got = {};
   for (const [k, v] of Object.entries(o.stats)) {
-    if (LOVE_STATS.includes(k) && !o.cost) continue;
+    // стосунки з фаворитами (Вілл, Клаус) ростуть лише від преміальних виборів 💎; мінуси — завжди
+    if (v > 0 && !o.cost && (LOVE_STATS.includes(k) || loveScene)) continue;
+    // Магія, Контроль, Сила — лише у світі ельфів
+    if (POWER_STATS.includes(k) && !powerOn()) continue;
     got[k] = v;
-    S.stats[k] = (S.stats[k] || 0) + v;
+    S.stats[k] = Math.max(0, (S.stats[k] || 0) + v);
     S.gain[k] = (S.gain[k] || 0) + v;
   }
   o.flags.forEach(f => S.flags[f] = true);
-  if (o.cost) S.gain["Діаманти витрачено"] = (S.gain["Діаманти витрачено"] || 0) + o.cost;
   if (!o.hidden && Object.keys(got).length) toast(fmtStats(got));
   $("choices").innerHTML = "";
   const ci = S.pos.i, key = S.ep + ":" + ci;
@@ -826,22 +915,30 @@ function choose(ins, oi) {
 
 // ---------- вибір зовнішності / одягу / зачіски ----------
 let pick = null;
-function openPick(kind, set) {
-  waiting = "pick";
-  const items = kind === "race" ? RACES : kind === "outfit" ? OUTFITS[set] : kind === "makeup" ? MAKEUPS : HAIRS;
-  pick = { kind, items, idx: 0 };
-  $("pick-title").textContent = kind === "race" ? "Обери, як виглядає твоя героїня"
+const WARDROBE_BG = `url("assets/ui/wardrobe.jpg?v=${CGV}")`;
+// ціна речі: куплене раніше вдруге не оплачується
+const itemCost = it => pick && pick.kind === "outfit" && S.owned && S.owned.includes(it.id) ? 0 : it.cost || 0;
+function openPick(kind, set, wardrobe) {
+  if (!wardrobe) waiting = "pick";
+  let items = kind === "race" ? RACES : kind === "outfit" ? OUTFITS[set] : kind === "makeup" ? MAKEUPS : HAIRS;
+  if (kind === "outfit" && !wardrobe) items = items.filter(o => !o.hidden);
+  if (wardrobe) items = wardrobe;
+  pick = { kind, items, idx: 0, wardrobe: !!wardrobe, back: waiting };
+  if (wardrobe) pick.idx = Math.max(0, items.findIndex(o => o.id === S.outfit));
+  $("pick-title").textContent = wardrobe ? "Гардероб" : kind === "race" ? "Обери, як виглядає твоя героїня"
     : kind === "outfit" ? "Обери вбрання" : kind === "makeup" ? "Обери макіяж" : "Обери зачіску";
   $("pick-sprite").classList.toggle("zoom", kind === "makeup");
-  $("pick-bg").style.backgroundImage = kind === "race" ? ""
+  $("pick-bg").style.backgroundImage = kind === "race" || wardrobe ? WARDROBE_BG
     : getComputedStyle($("bg")).backgroundImage;
+  $("pick-close").hidden = !wardrobe;
   show("scr-pick");
   drawPick();
 }
 function drawPick() {
   const it = pick.items[pick.idx];
   $("pick-name").textContent = it.name;
-  $("pick-cost").textContent = it.cost ? `💎 ${it.cost}` : "";
+  const c = pick.wardrobe ? 0 : itemCost(it);
+  $("pick-cost").textContent = c ? `💎 ${c}` : "";
   const note = it.note || "";
   let src, race = S.race, mk = S.makeup || "nude";
   if (pick.kind === "race") { race = it.id; src = auroraSrc(it.id, "base", "loose"); mk = "nude"; }
@@ -857,14 +954,47 @@ $("pick-prev").onclick = () => { pick.idx = (pick.idx + pick.items.length - 1) %
 $("pick-next").onclick = () => { pick.idx = (pick.idx + 1) % pick.items.length; drawPick(); };
 $("pick-ok").onclick = () => {
   const it = pick.items[pick.idx];
-  if (it.cost) S.gain["Діаманти витрачено"] = (S.gain["Діаманти витрачено"] || 0) + it.cost;
+  if (pick.wardrobe) {
+    // гардероб: переодягнутися й повернутися туди ж, де була гра
+    S.outfit = it.id; save(); show("scr-game"); waiting = pick.back;
+    const sp = $("sprite"); if (sp.dataset.key === "aurora") { sp.dataset.on = ""; setSprite("aurora", curExpr); }
+    pick = null; return;
+  }
+  if (!spend(itemCost(it))) return;
   if (pick.kind === "race") { S.race = it.id; S.outfit = "base"; save(); show("scr-game"); return run(); }
-  if (pick.kind === "outfit") S.outfit = it.id;
+  if (pick.kind === "outfit") {
+    S.outfit = it.id;
+    // у гардероб потрапляють безкоштовні речі цього набору й куплена
+    S.owned = S.owned || [];
+    for (const o of pick.items) if ((!o.cost || o.id === it.id) && !S.owned.includes(o.id)) S.owned.push(o.id);
+  }
   if (pick.kind === "hair") S.hair = it.id;
   if (pick.kind === "makeup") S.makeup = it.id;
   show("scr-game");
   advance();
 };
+
+$("pick-close").onclick = () => { if (!pick || !pick.wardrobe) return; show("scr-game"); waiting = pick.back; pick = null; };
+// ---------- гардероб: кнопка зверху; речі додаються по ходу історії ----------
+$("btn-wardrobe").onclick = e => {
+  e.stopPropagation();
+  if (waiting !== "click" && waiting !== "choice") return toast("Гардероб відкриється трохи згодом");
+  const elf = ELF_SETS.includes(outfitSet(S.outfit));
+  const list = (S.owned || []).filter(id => ELF_SETS.includes(outfitSet(id)) === elf).map(outfitInfo);
+  if (!list.some(o => o.id === S.outfit) && S.outfit !== "base") list.unshift(outfitInfo(S.outfit));
+  if (list.length < 2) return toast(elf ? "Ельфійський одяг з'явиться по ходу історії" : "Нові речі з'являться по ходу історії");
+  openPick("outfit", null, list);
+};
+// ---------- пояснення статів (перед першим вибором) ----------
+function openStatsInfo() {
+  waiting = "info";
+  $("stats-title").textContent = "Характер Аврори";
+  $("stats-list").innerHTML = `<p class="info-lead">Твої вибори формують героїню. Кожен стат відкриває нові можливості в історії:</p>` +
+    Object.entries(STAT_INFO).map(([k, v]) => `<div class="info-row"><b>${k}</b><span>${v}</span></div>`).join("") +
+    `<p class="info-lead">♥ Стосунки з Віллом і Клаусом ростуть лише від особливих виборів 💎.</p>`;
+  $("stats-close").textContent = "Зрозуміло";
+  $("stats-modal").hidden = false;
+}
 
 // ---------- вибір кімнати: огляд кожної кімнати, потім іконки ----------
 let room = null;
@@ -923,7 +1053,7 @@ function roomSelect(i) {
 }
 $("room-ok").onclick = () => {
   const r = ROOMS[room.idx];
-  if (r.cost) S.gain["Діаманти витрачено"] = (S.gain["Діаманти витрачено"] || 0) + r.cost;
+  if (!spend(r.cost)) return;
   S.room = r.id;
   ROOMS.forEach(x => delete S.flags["room_" + x.id]);
   S.flags["room_" + r.id] = true;
@@ -944,16 +1074,28 @@ function endEpisode() {
   const list = $("end-list");
   list.innerHTML = "";
   const rows = [
-    ...CHAR_STATS.map(k => [k, ""]), ...POWER_STATS.map(k => [k, "power"]), ...LOVE_STATS.map(k => [k, "love"]),
+    ...CHAR_STATS.map(k => [k, ""]), ...(powerOn() ? POWER_STATS : []).map(k => [k, "power"]), ...LOVE_STATS.map(k => [k, "love"]),
   ].filter(([k]) => S.gain[k] || S.stats[k]);
   for (const [k, cls] of rows) {
     const r = document.createElement("div");
     r.className = "stat-row " + cls;
     const label = LOVE_STATS.includes(k) ? `♥ ${k}` : k;
-    r.innerHTML = `<span></span><span class="plus">${S.stats[k]}${S.gain[k] ? ` (+${S.gain[k]})` : ""}</span>`;
+    const g = S.gain[k] || 0;
+    r.innerHTML = `<span></span><span class="plus">${S.stats[k]}${g ? ` (${g > 0 ? "+" : "−"}${Math.abs(g)})` : ""}</span>`;
     r.firstChild.textContent = label;
     list.appendChild(r);
   }
+  // подарунок за проходження: 1 серія +50, кожна наступна +5, уся історія +100 (лише раз)
+  S.rewarded = S.rewarded || {};
+  let gift = S.rewarded[S.ep];
+  if (gift == null) {
+    gift = S.ep === EPS[0] ? GEMS_EP1 : GEMS_EP;
+    if (!nextEp(S.ep) && EPS.length >= STORIES[0].total) gift += GEMS_STORY;
+    S.rewarded[S.ep] = gift; S.gems = (S.gems || 0) + gift; save();
+  }
+  $("end-gift").hidden = false;
+  $("end-gift").textContent = `🎁 Подарунок за серію: +${gift} 💎`;
+  drawGems();
   show("scr-end");
 }
 
@@ -966,10 +1108,15 @@ $("btn-stats").onclick = e => {
   const max = Math.max(5, ...Object.values(S.stats));
   const group = (title, keys, cls) => `<div class="group-title">${title}</div>` + keys.map(k =>
     `<div class="bar ${cls}"><span>${LOVE_STATS.includes(k) ? "♥ " + k : k}</span><div class="track"><div class="fill" style="width:${100 * S.stats[k] / max}%"></div></div><b>${S.stats[k]}</b></div>`).join("");
-  $("stats-list").innerHTML = group("Характер", CHAR_STATS, "") + group("Сила", POWER_STATS, "power") + group("Стосунки", LOVE_STATS, "love");
+  $("stats-title").textContent = "Аврора"; $("stats-close").textContent = "Закрити";
+  $("stats-list").innerHTML = group("Характер", CHAR_STATS, "") + (powerOn() ? group("Сила", POWER_STATS, "power") : "") + group("Стосунки", LOVE_STATS, "love");
   $("stats-modal").hidden = false;
 };
-$("stats-close").onclick = () => $("stats-modal").hidden = true;
+$("stats-close").onclick = e => {
+  e.stopPropagation();
+  $("stats-modal").hidden = true;
+  if (waiting === "info") { waiting = "none"; advance(); }
+};
 
 // ---------- керування ----------
 $("scr-game").addEventListener("click", () => {
@@ -1163,7 +1310,7 @@ if (tm) {
   localStorage.removeItem(SAVE_KEY);
   S = fresh(); setCg("off");
   useEp(tm[5] || EPS[0]);
-  S.race = tm[2]; S.outfit = tm[3]; S.pos = { i: +tm[1] };
+  S.race = tm[2]; S.outfit = tm[3]; S.pos = { i: +tm[1] }; S.test = true;
   S.stats["Співчуття"] = 3; S.gain["Співчуття"] = 3; S.stats["Рішучість"] = 2; S.gain["Рішучість"] = 2;
   S.stats["Вілл"] = 2; S.gain["Вілл"] = 2; S.stats["Контроль"] = 1; S.gain["Контроль"] = 1;
   if (tm[4] === "end") endEpisode();

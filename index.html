@@ -10,7 +10,7 @@ try { localStorage.setItem("_t", "1"); localStorage.removeItem("_t"); }
 catch (e) { const m = {}; Object.defineProperty(window, "localStorage", { value: {
   getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } } }); }
 </script>
-<link rel="stylesheet" href="style.css?v=90">
+<link rel="stylesheet" href="style.css?v=96">
 </head>
 <body>
 <div id="phone">
@@ -81,6 +81,7 @@ catch (e) { const m = {}; Object.defineProperty(window, "localStorage", { value:
   <section id="scr-pick" class="screen">
     <div class="bg" id="pick-bg"></div>
     <div class="pick-sprite" id="pick-sprite"><img class="body" alt=""><img class="face" alt="" hidden></div>
+    <button class="round pick-close" id="pick-close" title="Закрити" hidden>✕</button>
     <div class="pick-panel">
       <div class="pick-title" id="pick-title">Обери, як виглядає твоя героїня</div>
       <div class="pick-row">
@@ -114,6 +115,7 @@ catch (e) { const m = {}; Object.defineProperty(window, "localStorage", { value:
     <div class="hud">
       <button class="round" id="btn-home" title="В меню">⌂</button>
       <div class="pill gem">💎 <b>∞</b></div>
+      <button class="round" id="btn-wardrobe" title="Гардероб">👗</button>
       <button class="round" id="btn-sound" title="Звук">♪</button>
       <button class="round" id="btn-stats" title="Характер">★</button>
     </div>
@@ -133,6 +135,7 @@ catch (e) { const m = {}; Object.defineProperty(window, "localStorage", { value:
       <h2>Серію<br>завершено!</h2>
       <div class="end-sub" id="end-sub"></div>
       <div id="end-list"></div>
+      <div class="end-gift" id="end-gift" hidden></div>
       <button class="btn-main" id="btn-end">Продовжити</button>
     </div>
   </section>
@@ -140,45 +143,45 @@ catch (e) { const m = {}; Object.defineProperty(window, "localStorage", { value:
   <!-- ПАНЕЛЬ СТАТІВ -->
   <div class="modal" id="stats-modal" hidden>
     <div class="modal-box">
-      <h3>Аврора</h3>
+      <h3 id="stats-title">Аврора</h3>
       <div id="stats-list"></div>
       <button class="btn-ghost" id="stats-close">Закрити</button>
     </div>
   </div>
 
 </div>
-<script src="assets/faces/faces.js?v=90"></script>
-<script src="story/ep1.js?v=90"></script>
-<script src="story/ep2.js?v=90"></script>
-<script src="story/ep3.js?v=90"></script>
-<script src="story/ep4.js?v=90"></script>
-<script src="story/ep5.js?v=90"></script>
-<script src="story/ep6.js?v=90"></script>
-<script src="story/ep7.js?v=90"></script>
-<script src="story/ep8.js?v=90"></script>
-<script src="story/ep9.js?v=90"></script>
-<script src="story/ep10.js?v=90"></script>
-<script src="story/ep11.js?v=90"></script>
-<script src="story/ep12.js?v=90"></script>
-<script src="story/ep13.js?v=90"></script>
-<script src="story/ep14.js?v=90"></script>
-<script src="story/ep15.js?v=90"></script>
-<script src="story/ep16.js?v=90"></script>
-<script src="story/ep17.js?v=90"></script>
-<script src="story/ep18.js?v=90"></script>
-<script src="story/ep19.js?v=90"></script>
-<script src="story/ep20.js?v=90"></script>
-<script src="story/ep21.js?v=90"></script>
-<script src="story/ep22.js?v=90"></script>
-<script src="story/ep23.js?v=90"></script>
-<script src="story/ep24.js?v=90"></script>
-<script src="story/ep25.js?v=90"></script>
-<script src="story/ep26.js?v=90"></script>
-<script src="story/ep27.js?v=90"></script>
-<script src="story/ep28.js?v=90"></script>
-<script src="story/ep29.js?v=90"></script>
-<script src="story/ep30.js?v=90"></script>
-<script src="story/ep31.js?v=90"></script>
-<script src="engine.js?v=93"></script>
+<script src="assets/faces/faces.js?v=96"></script>
+<script src="story/ep1.js?v=96"></script>
+<script src="story/ep2.js?v=96"></script>
+<script src="story/ep3.js?v=96"></script>
+<script src="story/ep4.js?v=96"></script>
+<script src="story/ep5.js?v=96"></script>
+<script src="story/ep6.js?v=96"></script>
+<script src="story/ep7.js?v=96"></script>
+<script src="story/ep8.js?v=96"></script>
+<script src="story/ep9.js?v=96"></script>
+<script src="story/ep10.js?v=96"></script>
+<script src="story/ep11.js?v=96"></script>
+<script src="story/ep12.js?v=96"></script>
+<script src="story/ep13.js?v=96"></script>
+<script src="story/ep14.js?v=96"></script>
+<script src="story/ep15.js?v=96"></script>
+<script src="story/ep16.js?v=96"></script>
+<script src="story/ep17.js?v=96"></script>
+<script src="story/ep18.js?v=96"></script>
+<script src="story/ep19.js?v=96"></script>
+<script src="story/ep20.js?v=96"></script>
+<script src="story/ep21.js?v=96"></script>
+<script src="story/ep22.js?v=96"></script>
+<script src="story/ep23.js?v=96"></script>
+<script src="story/ep24.js?v=96"></script>
+<script src="story/ep25.js?v=96"></script>
+<script src="story/ep26.js?v=96"></script>
+<script src="story/ep27.js?v=96"></script>
+<script src="story/ep28.js?v=96"></script>
+<script src="story/ep29.js?v=96"></script>
+<script src="story/ep30.js?v=96"></script>
+<script src="story/ep31.js?v=96"></script>
+<script src="engine.js?v=96"></script>
 </body>
 </html>
