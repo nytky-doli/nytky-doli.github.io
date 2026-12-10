@@ -85,11 +85,21 @@ const ELF_SETS = ["elf", "council", "train", "gala"];
 const outfitSet = id => Object.keys(OUTFITS).find(s => OUTFITS[s].some(o => o.id === id));
 const outfitInfo = id => { for (const s in OUTFITS) { const o = OUTFITS[s].find(o => o.id === id); if (o) return o; } return { id, name: id }; };
 const MAKEUPS = [
-  { id: "nude", name: "Природна краса", note: "Без макіяжу" },
-  { id: "gloss", name: "Блиск і легкі тіні", note: "Персикові тіні, блиск для губ" },
-  { id: "pink", name: "Стрілки й рожева помада", note: "Стрілки, рожеві губи, рум'янець", cost: 15 },
-  { id: "red", name: "Червоні губи", note: "Класика: червона помада й тонкі стрілки", cost: 25 },
+  // денний набір (серія 1)
+  { id: "nude", name: "Природна краса", note: "Без макіяжу", set: "day" },
+  { id: "gloss", name: "Блиск і легкі тіні", note: "Персикові тіні, блиск для губ", set: "day" },
+  { id: "rosy", name: "Свіжий рум'янець", note: "Рожеві щічки й ніжні губи", set: "day" },
+  { id: "coral", name: "Коралові губи", note: "Теплі тіні, коралова помада, тонкі стрілки", cost: 15, set: "day" },
+  { id: "pink", name: "Стрілки й рожева помада", note: "Стрілки, рожеві губи, рум'янець", cost: 15, set: "day" },
+  { id: "red", name: "Червоні губи", note: "Класика: червона помада й тонкі стрілки", cost: 25, set: "day" },
+  // святковий набір (коронація, серія 11)
+  { id: "gold", name: "Золоте мерехтіння", note: "Золоті тіні з блиском, ніжні губи", set: "gala" },
+  { id: "silver", name: "Срібний іній", note: "Срібні тіні, рожево-лілові губи", set: "gala" },
+  { id: "smoky", name: "Димчасті очі", note: "Смокі, виразні стрілки, нюдові губи", cost: 15, set: "gala" },
+  { id: "berry", name: "Ягідні губи", note: "Темно-ягідна помада й стрілки", cost: 20, set: "gala" },
+  { id: "plum", name: "Сливовий вечір", note: "Сливові тіні й губи, довгі стрілки", cost: 25, set: "gala" },
 ];
+
 const HAIRS = [
   { id: "loose", name: "Розпущене волосся" },
   { id: "ponytail", name: "Високий хвіст" },
@@ -407,7 +417,7 @@ function show(id) {
 
 // ---------- малювання ----------
 const bgCache = {};
-const CGV = 98; // версія крупних планів (кеш браузера)
+const CGV = 99; // версія крупних планів (кеш браузера)
 function setBg(key) {
   S.bg = key;
   if (key !== "ritual_clearing") Cut.stopThreads();
@@ -824,7 +834,7 @@ function run() {
         if (["council", "train", "gala"].includes(ins.arg) && !["council", "train", "gala"].includes(outfitSet(S.outfit))) S.prevOutfit = S.outfit;
         save(); return openPick("outfit", ins.arg || "farm");
       case "@hair": save(); return openPick("hair");
-      case "@makeup": save(); return openPick("makeup");
+      case "@makeup": save(); return openPick("makeup", ins.arg || "day");
       case "@room": save(); return openRoom();
       case "@statsinfo": save(); return openStatsInfo();
       // невдача: червоний екран з написом, далі (для [повтор]) — назад до вибору
@@ -931,7 +941,7 @@ const WARDROBE_BG = `url("assets/ui/wardrobe.jpg?v=${CGV}")`;
 const itemCost = it => pick && pick.kind === "outfit" && S.owned && S.owned.includes(it.id) ? 0 : it.cost || 0;
 function openPick(kind, set, wardrobe) {
   if (!wardrobe) waiting = "pick";
-  let items = kind === "race" ? RACES : kind === "outfit" ? OUTFITS[set] : kind === "makeup" ? MAKEUPS : HAIRS;
+  let items = kind === "race" ? RACES : kind === "outfit" ? OUTFITS[set] : kind === "makeup" ? MAKEUPS.filter(m => m.set === (set || "day")) : HAIRS;
   if (kind === "outfit" && !wardrobe) items = items.filter(o => !o.hidden);
   if (wardrobe) items = wardrobe;
   pick = { kind, items, idx: 0, wardrobe: !!wardrobe, back: waiting };
