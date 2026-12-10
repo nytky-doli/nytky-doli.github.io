@@ -372,8 +372,9 @@ function migrate(s) {
 }
 function load() { try { return migrate(JSON.parse(localStorage.getItem(SAVE_KEY))); } catch { return null; } }
 // ---------- діаманти ----------
-const gemsInf = () => S && (S.dev || S.test);
-function drawGems() { const s = S || load(); document.querySelectorAll(".pill.gem b").forEach(b => b.textContent = !s ? GEMS_START : s.dev || s.test ? "∞" : s.gems); }
+const GEMS_UNLIMITED = true; // безлімітні діаманти для всіх гравців (false — повернути рахунок)
+const gemsInf = () => GEMS_UNLIMITED || (S && (S.dev || S.test));
+function drawGems() { const s = S || load(); document.querySelectorAll(".pill.gem b").forEach(b => b.textContent = GEMS_UNLIMITED || (s && (s.dev || s.test)) ? "∞" : !s ? GEMS_START : s.gems); }
 // списати діаманти; false — якщо не вистачає
 function spend(cost) {
   if (!cost || gemsInf()) return true;
@@ -406,7 +407,7 @@ function show(id) {
 
 // ---------- малювання ----------
 const bgCache = {};
-const CGV = 96; // версія крупних планів (кеш браузера)
+const CGV = 97; // версія крупних планів (кеш браузера)
 function setBg(key) {
   S.bg = key;
   if (key !== "ritual_clearing") Cut.stopThreads();
@@ -1093,7 +1094,7 @@ function endEpisode() {
     if (!nextEp(S.ep) && EPS.length >= STORIES[0].total) gift += GEMS_STORY;
     S.rewarded[S.ep] = gift; S.gems = (S.gems || 0) + gift; save();
   }
-  $("end-gift").hidden = false;
+  $("end-gift").hidden = GEMS_UNLIMITED;
   $("end-gift").textContent = `🎁 Подарунок за серію: +${gift} 💎`;
   drawGems();
   show("scr-end");
