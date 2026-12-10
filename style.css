@@ -317,6 +317,10 @@ body { display: flex; align-items: center; justify-content: center; }
 #scr-game.failon .box { z-index: 6; border-color: #ff4a5c; background: rgba(60,4,12,.92); font-weight: 700; font-style: normal; color: #ffd0d6; font-size: 1.1em; }
 @keyframes failin { from { opacity: 0; } to { opacity: 1; } }
 
+/* поки звучить голос (@voice) — текст не перегортається */
+#scr-game.voiceon .box::after { content: '🔊'; position: absolute; right: 14px; bottom: 10px; font-size: 18px; animation: voicepulse 1s ease-in-out infinite; }
+@keyframes voicepulse { 0%,100% { opacity: .35 } 50% { opacity: 1 } }
+
 /* веб-версія для телефона */
 html, body { height: 100dvh; }
 #phone { height: 100dvh; width: calc(100dvh * 9 / 16); max-height: calc(100vw * 16 / 9); }

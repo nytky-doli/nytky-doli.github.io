@@ -407,7 +407,7 @@ function show(id) {
 
 // ---------- малювання ----------
 const bgCache = {};
-const CGV = 97; // версія крупних планів (кеш браузера)
+const CGV = 98; // версія крупних планів (кеш браузера)
 function setBg(key) {
   S.bg = key;
   if (key !== "ritual_clearing") Cut.stopThreads();
@@ -616,6 +616,14 @@ const Sound = (() => {
     a.volume = 0.85;
     a.play().catch(() => {});
   }
+  // голос, який треба дослухати: done() — коли скінчився (або не зміг грати)
+  function voice(key, done) {
+    if (!on || !key) return done();
+    const a = new Audio(`assets/audio/sfx_${key}.mp3?v=${CGV}`);
+    let fin = false; const f = () => { if (!fin) { fin = true; done(); } };
+    a.volume = 0.95; a.onended = f; a.onerror = f; setTimeout(f, 20000);
+    a.play().catch(f);
+  }
   function setDuck(d) { duck = d; if (cur) fade(cur, VOL * duck, 400); }
   function toggle() {
     on = !on; localStorage.setItem("nytky_sound", on ? "1" : "0");
@@ -623,7 +631,7 @@ const Sound = (() => {
     if (on) music(k); else { if (cur) cur.pause(); cur = null; curKey = k; }
     return on;
   }
-  return { music, sfx, toggle, setDuck, get on() { return on; } };
+  return { music, sfx, voice, toggle, setDuck, get on() { return on; } };
 })();
 
 // ---------- кат-сцени (рухомі) і відеовставки ----------
@@ -791,6 +799,7 @@ function run() {
       case "@look": { const [k, v] = ins.arg.split(/\s+/); S.looks = S.looks || {}; if (!v || v === "off") delete S.looks[k]; else S.looks[k] = v; break; }
       case "@music": S.music = ins.arg === "off" ? null : ins.arg; Sound.music(S.music); break;
       case "@sfx": Sound.sfx(ins.arg); break;
+      case "@voice": voiceBusy = true; $("scr-game").classList.add("voiceon"); Sound.voice(ins.arg, () => { voiceBusy = false; $("scr-game").classList.remove("voiceon"); }); break;
       case "@cutscene": save(); waiting = "cut"; return Cut.play(ins.arg, advance);
       case "@video": save(); waiting = "cut"; return Cut.video(ins.arg, advance);
       case "@if":
@@ -827,6 +836,7 @@ function run() {
     S.pos = nextPos(S.pos);
   }
 }
+let voiceBusy = false; // поки грає @voice, далі не клацнеш
 function advance() {
   S.pos = nextPos(S.pos);
   run();
@@ -1121,13 +1131,13 @@ $("stats-close").onclick = e => {
 
 // ---------- керування ----------
 $("scr-game").addEventListener("click", () => {
-  if (waiting !== "click") return;
+  if (waiting !== "click" || voiceBusy) return;
   if (finishTyping()) return;
   advance();
 });
 document.addEventListener("keydown", e => {
   if (!$("scr-game").classList.contains("on")) return;
-  if (waiting === "click" && (e.key === " " || e.key === "Enter")) { e.preventDefault(); if (!finishTyping()) advance(); }
+  if (waiting === "click" && !voiceBusy && (e.key === " " || e.key === "Enter")) { e.preventDefault(); if (!finishTyping()) advance(); }
   if (waiting === "choice" && /^[1-9]$/.test(e.key)) {
     const b = $("choices").querySelectorAll(".opt")[+e.key - 1];
     if (b) b.click();
