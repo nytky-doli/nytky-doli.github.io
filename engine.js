@@ -468,7 +468,7 @@ function show(id) {
 
 // ---------- малювання ----------
 const bgCache = {};
-const CGV = 108; // версія крупних планів (кеш браузера)
+const CGV = 109; // версія крупних планів (кеш браузера)
 function setBg(key) {
   S.bg = key;
   if (key !== "ritual_clearing") Cut.stopThreads();
@@ -522,6 +522,29 @@ function faceSrc(key, expr, makeup, race = S.race) {
   const e = info.expr.includes(expr) ? expr : "neutral";
   return (info.makeup ? `assets/faces/${fk}_${e}_${makeup || S.makeup || "nude"}.png` : `assets/faces/${key}_${e}.png`) + `?v=${CGV}`;
 }
+// кеш облич: щоб зміна міміки не блимала, картинку спершу вантажимо, потім показуємо
+const faceCache = {};
+function loadFace(src, cb) {
+  const c = faceCache[src];
+  if (c === true || c === false) return cb();
+  if (c) return c.push(cb);
+  faceCache[src] = [cb];
+  const im = new Image();
+  const done = ok => { const l = faceCache[src]; faceCache[src] = ok; (l || []).forEach(f => f()); };
+  im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => done(true));
+  im.onerror = () => done(false);
+  im.src = src;
+}
+// усі вирази персонажа (і моргання) вантажимо наперед, щойно він з'явився
+const facesPreloaded = new Set();
+function preloadFaces(key, race, makeup) {
+  const fk = key === "aurora" ? "aurora_" + race : key;
+  const info = FACES.chars[fk];
+  const id = fk + "|" + (makeup || S.makeup || "");
+  if (!info || facesPreloaded.has(id)) return;
+  facesPreloaded.add(id);
+  info.expr.forEach(e => { const s = faceSrc(key, e, makeup, race); if (s) loadFace(s, () => {}); });
+}
 // малює персонажа у контейнері: <div><img.body><img.face></div>
 function drawChar(wrap, bodySrc, key, expr, makeup, onReady, race) {
   const body = wrap.querySelector(".body"), face = wrap.querySelector(".face");
@@ -537,7 +560,17 @@ function drawChar(wrap, bodySrc, key, expr, makeup, onReady, race) {
       face.style.transform = b[3] ? `rotate(${b[3]}deg)` : "";
       face.style.filter = b[4] && b[4] !== 1 ? `brightness(${b[4]})` : "";
       face.hidden = false;
-      if (!face.src.endsWith(src)) face.src = src;
+      wrap.dataset.key = key; wrap.dataset.expr = expr || "neutral";
+      // нове обличчя ставиться лише коли вже завантажене: інакше на мить видно порожнє місце (мигання)
+      face.dataset.want = src;
+      if (face.src.endsWith(src)) { onReady && onReady(); return; }
+      loadFace(src, () => {
+        if (face.dataset.want !== src) return;
+        face.src = src;
+        onReady && onReady();
+      });
+      preloadFaces(key, race || S.race, makeup);
+      return;
     }
     wrap.dataset.key = key; wrap.dataset.expr = expr || "neutral";
     onReady && onReady();
@@ -666,7 +699,7 @@ function setSprite(key, expr = "neutral") {
     const key = sp.dataset.key;
     if (key && !sp.classList.contains("hide") && !face.hidden && curExpr !== "blink") {
       const b = faceSrc(key, "blink");
-      if (b && /_blink/.test(b)) {
+      if (b && /_blink/.test(b) && faceCache[b] === true) {
         const back = face.src;
         face.src = b;
         setTimeout(() => { if (face.src.endsWith(b.split("/").pop())) face.src = back; }, 150);
