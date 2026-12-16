@@ -113,7 +113,7 @@ window.STORY.ep7 = {
 @show
 
 ## СЦЕНА 4. ПОВЕРНУВСЯ
-@look will elf
+@look will heir
 @bg elf_ward
 @music night
 Вілл приходив до тями повільно.
