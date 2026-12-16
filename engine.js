@@ -468,7 +468,7 @@ function show(id) {
 
 // ---------- малювання ----------
 const bgCache = {};
-const CGV = 105; // версія крупних планів (кеш браузера)
+const CGV = 106; // версія крупних планів (кеш браузера)
 function setBg(key) {
   S.bg = key;
   if (key !== "ritual_clearing") Cut.stopThreads();
@@ -483,11 +483,14 @@ function setBg(key) {
   const files = [key];
   if (S.room && /^aurora_room/.test(key)) files.unshift(key.replace("aurora_room", "aurora_room_" + S.room));
   const put = f => { el.style.backgroundImage = `url("assets/bg/${f}.jpg?v=${CGV}")`; lab.textContent = ""; };
+  // кольоровий фон (чорний, білий, а також якщо картинки нема) — замість попередньої картинки
+  const plain = () => { if (S.bg === key) { el.style.backgroundImage = `linear-gradient(180deg, ${info[1]} 0%, ${info[2]} 100%)`; lab.textContent = ""; } };
+  if (key === "black" || key === "white") return plain();
   const ok = files.find(f => bgCache[f] === true);
   if (ok && files.slice(0, files.indexOf(ok)).every(f => bgCache[f] === false)) return put(ok);
   fallback();
   const tryAt = k => {
-    if (k >= files.length) return;
+    if (k >= files.length) return plain();
     const f = files[k];
     if (bgCache[f] === false) return tryAt(k + 1);
     const img = new Image();
@@ -529,6 +532,10 @@ function drawChar(wrap, bodySrc, key, expr, makeup, onReady, race) {
     if (!b || !src) { face.hidden = true; face.removeAttribute("src"); }
     else {
       face.style.left = b[0] + "%"; face.style.top = b[1] + "%"; face.style.width = b[2] + "%";
+      // поворот під нахил голови спрайта і яскравість під його освітлення (tools/faces.py)
+      face.style.transformOrigin = "0 0";
+      face.style.transform = b[3] ? `rotate(${b[3]}deg)` : "";
+      face.style.filter = b[4] && b[4] !== 1 ? `brightness(${b[4]})` : "";
       face.hidden = false;
       if (!face.src.endsWith(src)) face.src = src;
     }
@@ -554,28 +561,71 @@ function setCg(arg, instant) {
     $("sprite").style.visibility = "";
     return;
   }
-  S.cg = arg; clearTimeout(box._h); $("scr-game").classList.add("cgon");
-  // якщо на картинці є Аврора — береться варіант під її зовнішність (назва_light.jpg тощо)
-  im.style.backgroundImage = `url("assets/cg/${name}.jpg?v=${CGV}")`;
-  const rv = new Image();
-  rv.onload = () => { if (S.cg === arg) im.style.backgroundImage = `url("${rv.src}")`; };
-  // якщо картинки під обране вбрання ще нема — береться загальна (aurora_elf_light.jpg)
-  // якщо картинки зовсім нема — сцена йде без крупного плану, а не на чорному екрані
-  const noCg = () => { if (S.cg === arg) { box.classList.remove("on", "zoom"); box.hidden = true; $("scr-game").classList.remove("cgon"); $("sprite").style.visibility = ""; } };
-  rv.onerror = () => {
-    if (name !== name0 && !rv._alt) { rv._alt = 1; rv.src = `assets/cg/${name0.replace(/_?\{outfit\}/, "")}_${S.race}.jpg?v=${CGV}`; return; }
-    const p = new Image(); p.onerror = noCg; p.src = `assets/cg/${name}.jpg?v=${CGV}`;
+  S.cg = arg; clearTimeout(box._h);
+  // крупний план показується лише коли картинка вже завантажилась — до того видно фон, а не чорний екран
+  const reveal = url => {
+    if (S.cg !== arg) return;
+    $("scr-game").classList.add("cgon");
+    im.style.backgroundImage = `url("${url}")`;
+    im.style.transformOrigin = `${x}% ${y}%`;
+    box.style.setProperty("--z", z);
+    box.classList.remove("on", "zoom"); box.hidden = false;
+    $("sprite").style.visibility = "hidden";
+    if (instant) { box.style.setProperty("--zdur", "0s"); box.classList.add("on", "zoom"); return; }
+    box.style.setProperty("--zdur", "14s");
+    void box.offsetWidth;
+    box.classList.add("on");
+    setTimeout(() => S.cg === arg && box.classList.add("zoom"), 60);
   };
-  rv.src = `assets/cg/${name}_${S.race}.jpg?v=${CGV}`;
-  im.style.transformOrigin = `${x}% ${y}%`;
-  box.style.setProperty("--z", z);
-  box.classList.remove("on", "zoom"); box.hidden = false;
-  $("sprite").style.visibility = "hidden";
-  if (instant) { box.style.setProperty("--zdur", "0s"); box.classList.add("on", "zoom"); return; }
-  box.style.setProperty("--zdur", "14s");
-  void box.offsetWidth;
-  box.classList.add("on");
-  setTimeout(() => S.cg === arg && box.classList.add("zoom"), 60);
+  // якщо на картинці є Аврора — береться варіант під її зовнішність (назва_light.jpg тощо);
+  // якщо під обране вбрання ще нема — загальна (aurora_elf_light.jpg); якщо зовсім нема — сцена без крупного плану
+  // (попередній крупний план лишається, поки вантажиться новий)
+  const noCg = () => { if (S.cg === arg) { box.classList.remove("on", "zoom"); box.hidden = true; $("scr-game").classList.remove("cgon"); $("sprite").style.visibility = ""; } };
+  const urls = cgUrls(name0);
+  const tryAt = k => {
+    if (S.cg !== arg) return;
+    if (k >= urls.length) return noCg();
+    if (cgCache[urls[k]] === false) return tryAt(k + 1);
+    const p = new Image();
+    p.onload = () => { cgCache[urls[k]] = true; reveal(urls[k]); };
+    p.onerror = () => { cgCache[urls[k]] = false; tryAt(k + 1); };
+    p.src = urls[k];
+  };
+  tryAt(0);
+}
+const cgCache = {};
+function cgUrls(name0) {
+  const name = name0.replace("{outfit}", S.outfit || "base");
+  const u = [`assets/cg/${name}_${S.race}.jpg?v=${CGV}`];
+  if (name !== name0) u.push(`assets/cg/${name0.replace(/_?\{outfit\}/, "")}_${S.race}.jpg?v=${CGV}`);
+  u.push(`assets/cg/${name}.jpg?v=${CGV}`);
+  return u;
+}
+// попереднє завантаження фонів і крупних планів на кілька десятків рядків уперед (повільний інтернет)
+const preloaded = new Set();
+function preloadAhead() {
+  if (!SCRIPT || !S.pos) return;
+  const start = S.pos.ci != null ? S.pos.ci : S.pos.i;
+  const want = [];
+  const look = ins => {
+    if (!ins) return;
+    if (ins.t === "@bg" && ins.arg !== "black" && ins.arg !== "white") {
+      if (S.room && /^aurora_room/.test(ins.arg)) want.push(`assets/bg/${ins.arg.replace("aurora_room", "aurora_room_" + S.room)}.jpg?v=${CGV}`);
+      want.push(`assets/bg/${ins.arg}.jpg?v=${CGV}`);
+    }
+    if (ins.t === "@cg") { const n = (ins.arg || "").split(/\s+/)[0]; if (n && n !== "off") want.push(cgUrls(n)[0]); }
+    if (ins.opts) ins.opts.forEach(o => o.body.forEach(look));
+  };
+  for (let i = start; i < Math.min(SCRIPT.length, start + 40); i++) look(SCRIPT[i]);
+  want.forEach(u => {
+    if (preloaded.has(u)) return;
+    preloaded.add(u);
+    const img = new Image();
+    const bgf = u.includes("/bg/") ? u.replace(/^.*\/bg\/|\.jpg.*$/g, "") : null;
+    img.onerror = () => { if (bgf) bgCache[bgf] = false; else cgCache[u] = false; };
+    img.onload = () => { if (bgf) bgCache[bgf] = true; else cgCache[u] = true; };
+    img.src = u;
+  });
 }
 
 // змінний одяг персонажів: @look klaus elf -> assets/chars/klaus_elf.png; @look klaus off -> звичайний
@@ -846,19 +896,6 @@ const Cut = (() => {
 
 // назви сцен (## СЦЕНА …) — лише для автора; у грі плашок з назвами не показуємо
 function sceneCard() {}
-// заздалегідь вантажимо найближчі фони й крупні плани, щоб між локаціями не було порожніх кадрів
-const preloaded = new Set();
-function preloadAhead() {
-  let p = S.pos;
-  for (let n = 0; n < 40 && instrAt(p); n++, p = nextPos(p)) {
-    const ins = instrAt(p);
-    let urls = [];
-    if (ins.t === "@bg" && bgCache[ins.arg] == null && !preloaded.has(ins.arg)) { preloaded.add(ins.arg); const im = new Image(); im.onload = () => bgCache[ins.arg] = true; im.onerror = () => bgCache[ins.arg] = false; im.src = `assets/bg/${ins.arg}.jpg?v=${CGV}`; }
-    else if (ins.t === "@cg" && ins.arg !== "off") { const nm = ins.arg.split(/\s+/)[0].replace("{outfit}", S.outfit || "base"); urls = [`assets/cg/${nm}_${S.race}.jpg?v=${CGV}`]; }
-    for (const u of urls) if (!preloaded.has(u)) { preloaded.add(u); new Image().src = u; }
-  }
-}
-
 // ---------- виконання ----------
 let waiting = "none"; // none | click | choice | pick
 // умова @if: прапор, !прапор або стат: Темна_магія>=8, Репутація<5
@@ -875,6 +912,7 @@ function condOk(c) {
 // пороги фіналів (перевірені скриптом raw/_chk/endcalc.py)
 const ENDING = { dark: 50, darkWin: 80, power: 25, rep: 8 };
 function run() {
+  try { preloadAhead(); } catch (e) {}
   // виконує службові команди, поки не дійде до репліки/вибору
   for (let guard = 0; guard < 500; guard++) {
     const ins = instrAt(S.pos);
