@@ -464,7 +464,7 @@ function show(id) {
 
 // ---------- малювання ----------
 const bgCache = {};
-const CGV = 101; // версія крупних планів (кеш браузера)
+const CGV = 102; // версія крупних планів (кеш браузера)
 function setBg(key) {
   S.bg = key;
   if (key !== "ritual_clearing") Cut.stopThreads();

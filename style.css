@@ -383,7 +383,7 @@ body { display: flex; align-items: center; justify-content: center; }
 /* ---------- екран завантаження ---------- */
 .loader { position: absolute; inset: 0; z-index: 999; background: #12081a; overflow: hidden; transition: opacity .7s; }
 .loader.off { opacity: 0; pointer-events: none; }
-.ld-art { position: absolute; inset: 0; background: url("assets/ui/loading.jpg?v=101") center / cover no-repeat, url("assets/ui/cover.jpg?v=101") center / cover no-repeat; animation: ldzoom 9s ease-out forwards; }
+.ld-art { position: absolute; inset: 0; background: url("assets/ui/loading.jpg?v=102") center / cover no-repeat, url("assets/ui/cover.jpg?v=102") center / cover no-repeat; animation: ldzoom 9s ease-out forwards; }
 .ld-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(18,8,26,.55) 0%, transparent 22%, transparent 62%, rgba(18,8,26,.95) 100%); }
 .ld-title { position: absolute; top: 7%; left: 0; right: 0; text-align: center; }
 .ld-title b { display: block; font: italic 700 11cqw/1 Georgia, serif; color: #ffe3ef; text-shadow: 0 0 5cqw rgba(232,69,127,.8), 0 1cqw 2cqw #000; letter-spacing: .02em; }
