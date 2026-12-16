@@ -321,6 +321,80 @@ body { display: flex; align-items: center; justify-content: center; }
 #scr-game.voiceon .box::after { content: '🔊'; position: absolute; right: 14px; bottom: 10px; font-size: 18px; animation: voicepulse 1s ease-in-out infinite; }
 @keyframes voicepulse { 0%,100% { opacity: .35 } 50% { opacity: 1 } }
 
+/* вибір на час: пісочний годинник */
+.hourglass { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 8px;
+  background: rgba(20, 8, 24, .72); border: 1px solid rgba(255, 180, 120, .45); border-radius: 18px; padding: 6px 14px 6px 10px; box-shadow: 0 4px 18px rgba(0,0,0,.45); }
+.hourglass[hidden] { display: none; }
+.hourglass svg { width: 26px; height: 40px; animation: hgflip 1s ease-in-out infinite; }
+.hourglass .hg-frame { fill: none; stroke: #f3d6a4; stroke-width: 2.4; stroke-linecap: round; }
+.hourglass .hg-top, .hourglass .hg-bot { fill: #f0b45a; transition: y 1s linear, height 1s linear; }
+.hourglass .hg-stream { stroke: #f0b45a; stroke-width: 1.4; stroke-dasharray: 2 3; animation: hgsand .4s linear infinite; }
+.hourglass b { font: 700 22px/1 Georgia, serif; color: #ffe7c2; min-width: 26px; text-align: center; }
+.hourglass.hurry { border-color: #ff5a5a; animation: hgpulse .5s ease-in-out infinite alternate; }
+.hourglass.hurry b { color: #ff8a8a; }
+@keyframes hgsand { to { stroke-dashoffset: -5; } }
+@keyframes hgflip { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-4deg); } }
+@keyframes hgpulse { to { box-shadow: 0 0 22px rgba(255, 70, 70, .7); } }
+
+/* назва кінцівки */
+#scr-game.finaleon::after { content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none; background: radial-gradient(circle at 50% 60%, rgba(255, 210, 120, .28), rgba(20, 8, 30, .75)); }
+#scr-game.finaleon .box { z-index: 6; border-color: #f3c46b; background: rgba(40, 22, 8, .92); color: #ffe7b0; font: 700 1.15em/1.4 Georgia, serif; text-align: center; box-shadow: 0 0 28px rgba(243, 196, 107, .45); }
+
+/* ---------- міні-ігри ---------- */
+.mg-overlay { position: absolute; inset: 0; z-index: 60; background: radial-gradient(circle at 50% 0%, #4a1d4f, #160a1e 70%); display: flex; flex-direction: column; }
+.mg-overlay[hidden] { display: none; }
+.mg-top { display: flex; align-items: center; gap: 2cqw; padding: 3cqw; }
+.mg-top .logo { flex: 1; text-align: center; font: italic 5cqw Georgia, serif; color: #f3d6e4; }
+.mg-body { flex: 1; overflow-y: auto; padding: 2cqw 4cqw 6cqw; position: relative; color: #f7e9f1; }
+.mg-open { font-size: 5cqw; }
+.mg-card { display: flex; gap: 3.5cqw; align-items: center; padding: 4cqw; margin-bottom: 4cqw; border-radius: 4cqw; cursor: pointer;
+  background: linear-gradient(135deg, rgba(232,90,150,.28), rgba(80,40,120,.45)); border: 1px solid rgba(255,180,210,.4); box-shadow: 0 2cqw 6cqw rgba(0,0,0,.35); }
+.mg-card:active { transform: scale(.98); }
+.mg-ico { font-size: 11cqw; }
+.mg-card b { display: block; font: 700 5cqw Georgia, serif; margin-bottom: 1cqw; }
+.mg-card span { display: block; font-size: 3.4cqw; opacity: .85; line-height: 1.35; }
+.mg-card em { display: block; margin-top: 1.6cqw; font-size: 3.3cqw; color: #ffd27a; font-style: normal; }
+.mg-ladder { display: flex; justify-content: center; gap: 2cqw; margin: 2cqw 0 4cqw; }
+.mg-ladder i { width: 8cqw; height: 8cqw; border-radius: 50%; display: grid; place-items: center; font: 700 3.6cqw sans-serif; font-style: normal; border: 1px solid rgba(255,210,122,.5); color: #ffd27a; }
+.mg-ladder i.past { background: rgba(255,210,122,.25); }
+.mg-ladder i.now { background: #ffd27a; color: #2a0f30; box-shadow: 0 0 4cqw rgba(255,210,122,.7); }
+.mg-theme { text-align: center; font-size: 3.3cqw; letter-spacing: .1em; text-transform: uppercase; color: #ff9ec4; margin-bottom: 2cqw; }
+.mg-q { padding: 5cqw 4cqw; border-radius: 4cqw; text-align: center; font: 600 4.6cqw/1.35 Georgia, serif; background: rgba(20,10,40,.7); border: 2px solid #6d4bc4; box-shadow: inset 0 0 6cqw rgba(109,75,196,.35); margin-bottom: 4cqw; }
+.mg-answers { display: grid; gap: 2.6cqw; }
+.mg-ans { display: flex; gap: 3cqw; align-items: center; text-align: left; padding: 3.4cqw 4cqw; border-radius: 99px; font: 4cqw/1.25 sans-serif; color: #fff; cursor: pointer;
+  background: linear-gradient(90deg, #22124a, #3a1d6e); border: 2px solid #6d4bc4; }
+.mg-ans b { color: #ffd27a; }
+.mg-ans.pick { background: #b8860b; border-color: #ffd27a; }
+.mg-ans.right { background: #1f8a4c; border-color: #7dffb0; }
+.mg-ans.wrong { background: #8a1f2c; border-color: #ff8a9a; }
+.mg-done, .mg-result { text-align: center; display: flex; flex-direction: column; gap: 3cqw; align-items: center; padding-top: 10cqw; }
+.mg-result { position: absolute; inset: 0; justify-content: center; padding: 6cqw; background: rgba(15,6,24,.82); }
+.mg-done b, .mg-result b { font: 700 5.6cqw Georgia, serif; color: #ffe7b0; }
+.mg-big { font-size: 18cqw; }
+.mg-btn { padding: 3.4cqw 7cqw; border-radius: 99px; border: 0; font: 700 4cqw sans-serif; color: #fff; background: linear-gradient(90deg, #e2457f, #b5307a); cursor: pointer; }
+.mg-btn.ghost { background: transparent; border: 1px solid rgba(255,255,255,.5); }
+.mg-jumpwrap { position: relative; }
+.mg-jumpwrap canvas { width: 100%; border-radius: 4cqw; display: block; touch-action: none; box-shadow: 0 2cqw 6cqw rgba(0,0,0,.5); }
+.mg-hud { position: absolute; top: 2cqw; left: 3cqw; right: 3cqw; display: flex; justify-content: space-between; font: 700 3.8cqw sans-serif; color: #ffe7b0; text-shadow: 0 1px 3px #000; }
+.mg-hint { text-align: center; font-size: 3cqw; opacity: .7; margin-top: 2cqw; }
+.mg-toast { position: absolute; top: 18cqw; left: 50%; transform: translate(-50%, -8cqw); opacity: 0; transition: .3s; padding: 2.4cqw 5cqw; border-radius: 99px; background: rgba(20,10,30,.9); border: 1px solid #ffd27a; color: #ffe7b0; font: 600 3.6cqw sans-serif; z-index: 5; white-space: nowrap; }
+.mg-toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- екран завантаження ---------- */
+.loader { position: absolute; inset: 0; z-index: 999; background: #12081a; overflow: hidden; transition: opacity .7s; }
+.loader.off { opacity: 0; pointer-events: none; }
+.ld-art { position: absolute; inset: 0; background: url("assets/ui/loading.jpg?v=100") center / cover no-repeat, url("assets/ui/cover.jpg?v=100") center / cover no-repeat; animation: ldzoom 9s ease-out forwards; }
+.ld-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(18,8,26,.55) 0%, transparent 22%, transparent 62%, rgba(18,8,26,.95) 100%); }
+.ld-title { position: absolute; top: 7%; left: 0; right: 0; text-align: center; }
+.ld-title b { display: block; font: italic 700 11cqw/1 Georgia, serif; color: #ffe3ef; text-shadow: 0 0 5cqw rgba(232,69,127,.8), 0 1cqw 2cqw #000; letter-spacing: .02em; }
+.ld-title span { display: block; margin-top: 2cqw; font: 3.4cqw Georgia, serif; letter-spacing: .4em; text-transform: uppercase; color: #f3c46b; }
+.ld-bottom { position: absolute; left: 10%; right: 10%; bottom: 7%; text-align: center; }
+.ld-pct { font: 700 6.5cqw Georgia, serif; color: #fff; text-shadow: 0 0 3cqw rgba(243,196,107,.8); }
+.ld-bar { height: 1.2cqw; margin: 2.4cqw 0; border-radius: 99px; background: rgba(255,255,255,.18); overflow: hidden; }
+.ld-bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #e2457f, #f3c46b); box-shadow: 0 0 3cqw #f3c46b; }
+.ld-note { font: italic 3.4cqw Georgia, serif; color: #f3d6e4; opacity: .85; }
+@keyframes ldzoom { from { transform: scale(1.08); } to { transform: scale(1); } }
+
 /* веб-версія для телефона */
 html, body { height: 100dvh; }
 #phone { height: 100dvh; width: calc(100dvh * 9 / 16); max-height: calc(100vw * 16 / 9); }

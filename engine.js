@@ -5,7 +5,9 @@ const SAVE_KEY = "nytky_save_v1";
 
 // ---------- довідники ----------
 const CHAR_STATS = ["Рішучість", "Співчуття", "Проникливість", "Незалежність", "Репутація"];
-const POWER_STATS = ["Магія", "Контроль", "Сила"];
+const POWER_STATS = ["Магія", "Контроль", "Сила", "Темна магія"];
+// шлях характеру: найбільший із чотирьох статів визначає, як Аврора реагує сама (@path)
+const PATHS = { "Рішучість": ["path_rish", "Рішучості"], "Співчуття": ["path_spiv", "Співчуття"], "Проникливість": ["path_pron", "Проникливості"], "Незалежність": ["path_nez", "Незалежності"] };
 const LOVE_STATS = ["Вілл", "Клаус"];
 // «Хитрість» прибрано (те саме, що Проникливість): старі теги сценарію рахуються в Проникливість
 const STAT_ALIAS = { "Хитрість": "Проникливість" };
@@ -330,6 +332,8 @@ function parseOpt(s) {
     else if (tag.startsWith("#")) opt.flags.push(tag.slice(1));
     else if (tag === "приховано") opt.hidden = true;
     else if (tag === "повтор") opt.retry = true;
+    else if (tag === "заново") { opt.retry = true; opt.keep = true; } // неправильний шлях: назад до вибору, варіанти не зникають
+    else if (tag === "вільно") opt.free = true; // любовний стат і без 💎
     else if ((mm = tag.match(/^потрібно\s+(\S+)\s+(\d+)$/))) opt.req[statName(mm[1])] = +mm[2];
     else if ((mm = tag.match(/^([+\-−])\s*(\S+)(?:\s+(\d+))?$/))) {
       // [+Вілл 2] — плюс; [-Клаус 3] — мінус (мінуси до стосунків діють і для безкоштовних виборів)
@@ -362,11 +366,13 @@ let SCRIPT = SCRIPTS[EPS[0]];
 let S = null;
 function useEp(ep) { S.ep = SCRIPTS[ep] ? ep : EPS[0]; SCRIPT = SCRIPTS[S.ep]; }
 const epNum = ep => EPS.indexOf(ep) + 1;
+// діаманти, зароблені в міні-іграх ще до початку історії
+function takeBonus() { const b = +localStorage.getItem("nytky_gems_bonus") || 0; localStorage.removeItem("nytky_gems_bonus"); return b; }
 function fresh() {
   const stats = {};
   [...CHAR_STATS, ...POWER_STATS, ...LOVE_STATS].forEach(k => stats[k] = 0);
   return { ep: EPS[0], race: "light", outfit: "base", hair: "loose", makeup: "nude", stats, flags: {}, gain: {},
-           pos: { i: 0 }, bg: null, pinned: null, done: false, gems: GEMS_START, owned: [], rewarded: {} };
+           pos: { i: 0 }, bg: null, pinned: null, done: false, gems: GEMS_START + takeBonus(), owned: [], rewarded: {} };
 }
 const save = () => localStorage.setItem(SAVE_KEY, JSON.stringify(S));
 // старі збереження: Хитрість -> Проникливість, гаманець діамантів, гардероб
@@ -391,6 +397,18 @@ function spend(cost) {
   if ((S.gems || 0) < cost) { toast(`Не вистачає діамантів: потрібно 💎 ${cost}`); return false; }
   S.gems -= cost; drawGems(); return true;
 }
+// діаманти з міні-ігор: додаються в збереження (або чекають, поки гравчиня почне історію)
+window.NytkyGems = {
+  add(n) {
+    if (S && !S.dev && !S.test) { S.gems = (S.gems || 0) + n; save(); }
+    else {
+      const s = load();
+      if (s) { s.gems = (s.gems || 0) + n; localStorage.setItem(SAVE_KEY, JSON.stringify(s)); }
+      else localStorage.setItem("nytky_gems_bonus", String((+localStorage.getItem("nytky_gems_bonus") || 0) + n));
+    }
+    drawGems();
+  }
+};
 const powerOn = () => epNum(S.ep) >= ELF_FROM;
 
 // ---------- навігація по сценарію ----------
@@ -417,7 +435,7 @@ function show(id) {
 
 // ---------- малювання ----------
 const bgCache = {};
-const CGV = 99; // версія крупних планів (кеш браузера)
+const CGV = 100; // версія крупних планів (кеш браузера)
 function setBg(key) {
   S.bg = key;
   if (key !== "ritual_clearing") Cut.stopThreads();
@@ -627,13 +645,27 @@ const Sound = (() => {
     a.play().catch(() => {});
   }
   // голос, який треба дослухати: done() — коли скінчився (або не зміг грати)
+  // телефони (iPhone, Telegram) дозволяють звук лише після дотику: один «розблокований» плеєр для голосу
+  const vEl = new Audio(); vEl.preload = "auto";
+  let vUnlocked = false, vPending = null, vBusy = false;
+  const unlock = () => {
+    if (vUnlocked || vBusy) return; vUnlocked = true;
+    vEl.src = "assets/audio/silence.mp3"; vEl.play().catch(() => { vUnlocked = false; });
+  };
+  ["pointerdown", "touchend", "keydown"].forEach(ev => addEventListener(ev, unlock, { capture: true, passive: true }));
   function voice(key, done) {
     if (!on || !key) return done();
-    const a = new Audio(`assets/audio/sfx_${key}.mp3?v=${CGV}`);
-    let fin = false; const f = () => { if (!fin) { fin = true; done(); } };
-    a.volume = 0.95; a.onended = f; a.onerror = f; setTimeout(f, 20000);
-    a.play().catch(f);
+    let fin = false, tm = 0;
+    const f = () => { if (!fin) { fin = true; vBusy = false; clearTimeout(tm); vPending = null; vEl.onended = vEl.onerror = null; done(); } };
+    // браузер не дав грати — чекаємо дотик і граємо тоді (голос не пропускається)
+    const start = () => vEl.play().then(() => { vPending = null; }).catch(() => { vPending = start; });
+    vBusy = true; vEl.onended = f; vEl.onerror = f; vEl.volume = 0.95;
+    vEl.src = `assets/audio/sfx_${key}.mp3?v=${CGV}`;
+    tm = setTimeout(f, 45000);
+    start();
   }
+  // дотик під час голосу, який не стартував, — запускає його
+  function voiceTap() { if (vPending) { vPending(); return true; } return false; }
   function setDuck(d) { duck = d; if (cur) fade(cur, VOL * duck, 400); }
   function toggle() {
     on = !on; localStorage.setItem("nytky_sound", on ? "1" : "0");
@@ -641,7 +673,7 @@ const Sound = (() => {
     if (on) music(k); else { if (cur) cur.pause(); cur = null; curKey = k; }
     return on;
   }
-  return { music, sfx, voice, toggle, setDuck, get on() { return on; } };
+  return { music, sfx, voice, voiceTap, toggle, setDuck, get on() { return on; } };
 })();
 
 // ---------- кат-сцени (рухомі) і відеовставки ----------
@@ -796,6 +828,17 @@ function preloadAhead() {
 
 // ---------- виконання ----------
 let waiting = "none"; // none | click | choice | pick
+// умова @if: прапор, !прапор або стат: Темна_магія>=8, Репутація<5
+function condOk(c) {
+  const m = c.match(/^(.+?)(>=|<=|>|<)(\d+)$/);
+  if (m) {
+    const v = S.stats[statName(m[1].replace(/_/g, " "))] || 0, n = +m[3];
+    return m[2] === ">=" ? v >= n : m[2] === "<=" ? v <= n : m[2] === ">" ? v > n : v < n;
+  }
+  return c.startsWith("!") ? !S.flags[c.slice(1)] : !!S.flags[c];
+}
+// пороги фіналів (перевірені скриптом raw/_chk/endcalc.py)
+const ENDING = { dark: 50, darkWin: 80, power: 25, rep: 8 };
 function run() {
   // виконує службові команди, поки не дійде до репліки/вибору
   for (let guard = 0; guard < 500; guard++) {
@@ -815,7 +858,7 @@ function run() {
       case "@if":
         // @if прапор — якщо є; @if !прапор — якщо немає
         // кілька умов через пробіл — мають виконуватися всі: @if teplo !vtekla
-        if (!ins.arg.split(/\s+/).every(c => c.startsWith("!") ? !S.flags[c.slice(1)] : !!S.flags[c])) {
+        if (!ins.arg.split(/\s+/).every(condOk)) {
           let p = nextPos(S.pos);
           // вкладені @if … @endif усередині пропускаються цілком
           for (let depth = 0; instrAt(p); p = nextPos(p)) {
@@ -827,6 +870,24 @@ function run() {
         }
         break;
       case "@endif": break;
+      // @path — Аврора діє за своїм характером (найбільший стат), напис угорі
+      case "@path": {
+        Object.values(PATHS).forEach(([f]) => delete S.flags[f]);
+        const best = Object.keys(PATHS).reduce((a, b) => (S.stats[b] || 0) > (S.stats[a] || 0) ? b : a);
+        S.flags[PATHS[best][0]] = true; S.path = best;
+        toast(`✦ Аврора йде шляхом ${PATHS[best][1]}`); break;
+      }
+      // @ending — фінал за статами (темна магія, сила, репутація)
+      case "@ending": {
+        ["end_dark_win", "end_dark_lose", "end_slave", "end_good"].forEach(f => delete S.flags[f]);
+        const st = k => S.stats[k] || 0, power = st("Магія") + st("Сила") + st("Контроль");
+        let e;
+        if (st("Темна магія") >= ENDING.dark) e = (st("Темна магія") >= ENDING.darkWin && power >= ENDING.power && st("Репутація") >= ENDING.rep) ? "end_dark_win" : "end_dark_lose";
+        else e = (power >= ENDING.power && st("Репутація") >= ENDING.rep) ? "end_good" : "end_slave";
+        S.flags[e] = true; break;
+      }
+      // @timer 15 — наступний вибір на час (пісочний годинник); не встигла — заново
+      case "@timer": if (S.pos.ci == null) S.timer = { i: S.pos.i + 1, n: +ins.arg || 15 }; break;
       case "@end": return endEpisode();
       case "@outfit":
         if (ins.arg === "back") { if (S.prevOutfit) S.outfit = S.prevOutfit; break; }
@@ -838,6 +899,8 @@ function run() {
       case "@room": save(); return openRoom();
       case "@statsinfo": save(); return openStatsInfo();
       // невдача: червоний екран з написом, далі (для [повтор]) — назад до вибору
+      // кінцівка гри: золотий напис з назвою фіналу
+      case "@finale": save(); return display({ t: "narr", text: "✦ " + ins.arg + " ✦", finale: true });
       case "@fail": save(); return display({ t: "narr", text: ins.arg || "Ви зазнали невдачі. Спробуйте ще раз", fail: true });
       case "say": case "narr": save(); preloadAhead(); return display(ins);
       case "choice": save(); preloadAhead(); return displayChoice(ins);
@@ -855,6 +918,8 @@ function advance() {
 function display(ins) {
   waiting = "click";
   $("scr-game").classList.toggle("failon", !!ins.fail);
+  $("scr-game").classList.toggle("finaleon", !!ins.finale);
+  if (ins.finale) Sound.sfx("magic");
   if (ins.fail) Sound.sfx("fail");
   $("choices").innerHTML = "";
   const box = $("box");
@@ -878,6 +943,51 @@ const cap = s => s.charAt(0) + s.slice(1).toLowerCase();
 // значок думок: хмаринка з трьома кульками, як у мультиках
 const THINK_ICON = `<svg class="think-ico" viewBox="0 0 64 40" aria-label="думки"><circle cx="5" cy="35" r="3"/><circle cx="12" cy="28" r="4"/><circle cx="20" cy="20" r="5"/><path d="M30 26c-5 0-7-6-3-9-1-6 6-9 10-6 2-5 10-5 12 0 6-2 11 4 8 9 4 3 2 9-3 9-2 4-9 4-11 1-3 3-10 3-12-1-1 0-1 0-1-3z"/></svg>`;
 
+// ---------- вибір на час: пісочний годинник і цокання ----------
+const Timer = (() => {
+  let h = 0, left = 0;
+  const el = () => {
+    let e = $("hourglass");
+    if (!e) {
+      e = document.createElement("div"); e.id = "hourglass"; e.className = "hourglass";
+      e.innerHTML = `<svg viewBox="0 0 40 60" aria-hidden="true"><path class="hg-frame" d="M6 3h28M6 57h28M9 3c0 14 9 19 9 27S9 43 9 57M31 3c0 14-9 19-9 27s9 13 9 27"/>
+        <clipPath id="hgTop"><path d="M10 6h20c0 10-7 16-10 22C17 22 10 16 10 6z"/></clipPath>
+        <clipPath id="hgBot"><path d="M20 32c3 6 10 12 10 22H10c0-10 7-16 10-22z"/></clipPath>
+        <rect class="hg-top" clip-path="url(#hgTop)" x="8" y="6" width="24" height="24"/>
+        <rect class="hg-bot" clip-path="url(#hgBot)" x="8" y="54" width="24" height="0"/>
+        <line class="hg-stream" x1="20" y1="28" x2="20" y2="54"/></svg><b></b>`;
+      $("scr-game").appendChild(e);
+    }
+    return e;
+  };
+  function draw(n, total) {
+    const e = el(), k = n / total;
+    e.querySelector(".hg-top").setAttribute("y", String(6 + 24 * (1 - k)));
+    e.querySelector(".hg-bot").setAttribute("y", String(54 - 22 * (1 - k)));
+    e.querySelector(".hg-bot").setAttribute("height", String(22 * (1 - k)));
+    e.querySelector("b").textContent = n;
+    e.classList.toggle("hurry", n <= 5);
+  }
+  function start(total) {
+    stop(); left = total;
+    const e = el(); e.hidden = false; draw(left, total); Sound.sfx("tick");
+    h = setInterval(() => {
+      left--;
+      if (left <= 0) { stop(); return timeout(); }
+      draw(left, total); Sound.sfx("tick");
+    }, 1000);
+  }
+  function stop() { clearInterval(h); h = 0; const e = $("hourglass"); if (e) e.hidden = true; }
+  function timeout() {
+    if (!S.timer || !$("scr-game").classList.contains("on")) return;
+    $("choices").innerHTML = "";
+    S.pos = { i: S.timer.i - 1 }; // після напису — знову до того ж вибору (і знову на час)
+    save();
+    display({ t: "narr", text: "Час вийшов! Ви не встигли. Спробуйте ще раз", fail: true });
+  }
+  return { start, stop };
+})();
+
 function displayChoice(ins) {
   waiting = "choice";
   $("box").hidden = true;
@@ -886,6 +996,7 @@ function displayChoice(ins) {
   wrap.innerHTML = "";
   // питання зі сценарію (ins.q) — лише для автора, у грі не показується
   const tried = (S.tried && S.tried[S.ep + ":" + S.pos.i]) || [];
+  if (S.timer && S.pos.ci == null && S.timer.i === S.pos.i) Timer.start(S.timer.n);
   ins.opts.forEach((o, oi) => {
     if (tried.includes(oi)) return; // уже обраний неправильний варіант — більше не пропонуємо
     const b = document.createElement("button");
@@ -911,12 +1022,14 @@ const fmtStats = st => Object.entries(st).map(([k, v]) => v < 0 ? `${LOVE_STATS.
 function choose(ins, oi) {
   const o = ins.opts[oi];
   if (!spend(o.cost)) return;
+  Timer.stop();
+  if (!o.retry) S.timer = null;
   // любовна сцена (є преміальний вибір зі стосунками): безкоштовні варіанти не дають нічого, крім мінусів
   const loveScene = ins.opts.some(x => x.cost && LOVE_STATS.some(k => x.stats[k] > 0));
   const got = {};
   for (const [k, v] of Object.entries(o.stats)) {
     // стосунки з фаворитами (Вілл, Клаус) ростуть лише від преміальних виборів 💎; мінуси — завжди
-    if (v > 0 && !o.cost && (LOVE_STATS.includes(k) || loveScene)) continue;
+    if (v > 0 && !o.cost && !o.free && (LOVE_STATS.includes(k) || loveScene)) continue;
     // Магія, Контроль, Сила — лише у світі ельфів
     if (POWER_STATS.includes(k) && !powerOn()) continue;
     got[k] = v;
@@ -928,7 +1041,8 @@ function choose(ins, oi) {
   $("choices").innerHTML = "";
   const ci = S.pos.i, key = S.ep + ":" + ci;
   S.tried = S.tried || {};
-  if (o.retry) S.tried[key] = [...(S.tried[key] || []), oi];
+  if (o.retry && !o.keep) S.tried[key] = [...(S.tried[key] || []), oi];
+  else if (o.retry) {}
   else delete S.tried[key];
   S.pos = o.body.length ? { ci, oi, j: 0 } : { i: o.retry ? ci : ci + 1 };
   run();
@@ -1141,7 +1255,8 @@ $("stats-close").onclick = e => {
 
 // ---------- керування ----------
 $("scr-game").addEventListener("click", () => {
-  if (waiting !== "click" || voiceBusy) return;
+  if (voiceBusy) { Sound.voiceTap(); return; }
+  if (waiting !== "click") return;
   if (finishTyping()) return;
   advance();
 });

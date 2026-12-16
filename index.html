@@ -10,10 +10,36 @@ try { localStorage.setItem("_t", "1"); localStorage.removeItem("_t"); }
 catch (e) { const m = {}; Object.defineProperty(window, "localStorage", { value: {
   getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } } }); }
 </script>
-<link rel="stylesheet" href="style.css?v=99">
+<link rel="stylesheet" href="style.css?v=100">
 </head>
 <body>
 <div id="phone">
+  <!-- ЕКРАН ЗАВАНТАЖЕННЯ: картинка з героями і відсотки -->
+  <div id="loader" class="loader">
+    <div class="ld-art"></div>
+    <div class="ld-title"><b>Нитки долі</b><span>Сторінки кохання</span></div>
+    <div class="ld-bottom"><div class="ld-pct" id="ld-pct">0%</div><div class="ld-bar"><i id="ld-bar"></i></div><div class="ld-note" id="ld-note">Сплітаємо нитки долі…</div></div>
+  </div>
+  <script>
+  (() => {
+    // відсотки: картинки інтерфейсу й перших сцен + повне завантаження сторінки
+    const pics = ["assets/ui/loading.jpg", "assets/ui/cover.jpg", "assets/ui/menu.jpg", "assets/ui/wardrobe.jpg", "assets/ui/end.jpg"];
+    const notes = ["Сплітаємо нитки долі…", "Будимо магію Містеріуму…", "Клаус точить меча…", "Вілл приміряє корону…", "Аврора збирає валізу…"];
+    let done = 0, pageOk = false, shown = 0; const t0 = Date.now();
+    const total = pics.length + 1, pct = document.getElementById("ld-pct"), bar = document.getElementById("ld-bar"), note = document.getElementById("ld-note");
+    const tick = () => {
+      const real = (done + (pageOk ? 1 : 0)) / total * 100;
+      shown += Math.max(0.6, (real - shown) * 0.12); shown = Math.min(shown, real >= 100 ? 100 : Math.max(real, 8) - 1);
+      const v = Math.floor(shown); pct.textContent = v + "%"; bar.style.width = v + "%";
+      note.textContent = notes[Math.min(notes.length - 1, Math.floor(v / 21))];
+      if (v >= 100 && Date.now() - t0 > 1600) { const l = document.getElementById("loader"); l.classList.add("off"); setTimeout(() => l.remove(), 700); return; }
+      requestAnimationFrame(tick);
+    };
+    pics.forEach(src => { const i = new Image(); i.onload = i.onerror = () => done++; i.src = src + "?v=100"; });
+    addEventListener("load", () => pageOk = true);
+    requestAnimationFrame(tick);
+  })();
+  </script>
 
   <!-- ГОЛОВНЕ МЕНЮ ЗАСТОСУНКУ: усі історії -->
   <section id="scr-hub" class="screen">
@@ -150,38 +176,40 @@ catch (e) { const m = {}; Object.defineProperty(window, "localStorage", { value:
   </div>
 
 </div>
-<script src="assets/faces/faces.js?v=99"></script>
-<script src="story/ep1.js?v=99"></script>
-<script src="story/ep2.js?v=99"></script>
-<script src="story/ep3.js?v=99"></script>
-<script src="story/ep4.js?v=99"></script>
-<script src="story/ep5.js?v=99"></script>
-<script src="story/ep6.js?v=99"></script>
-<script src="story/ep7.js?v=99"></script>
-<script src="story/ep8.js?v=99"></script>
-<script src="story/ep9.js?v=99"></script>
-<script src="story/ep10.js?v=99"></script>
-<script src="story/ep11.js?v=99"></script>
-<script src="story/ep12.js?v=99"></script>
-<script src="story/ep13.js?v=99"></script>
-<script src="story/ep14.js?v=99"></script>
-<script src="story/ep15.js?v=99"></script>
-<script src="story/ep16.js?v=99"></script>
-<script src="story/ep17.js?v=99"></script>
-<script src="story/ep18.js?v=99"></script>
-<script src="story/ep19.js?v=99"></script>
-<script src="story/ep20.js?v=99"></script>
-<script src="story/ep21.js?v=99"></script>
-<script src="story/ep22.js?v=99"></script>
-<script src="story/ep23.js?v=99"></script>
-<script src="story/ep24.js?v=99"></script>
-<script src="story/ep25.js?v=99"></script>
-<script src="story/ep26.js?v=99"></script>
-<script src="story/ep27.js?v=99"></script>
-<script src="story/ep28.js?v=99"></script>
-<script src="story/ep29.js?v=99"></script>
-<script src="story/ep30.js?v=99"></script>
-<script src="story/ep31.js?v=99"></script>
-<script src="engine.js?v=99"></script>
+<script src="assets/faces/faces.js?v=100"></script>
+<script src="story/ep1.js?v=100"></script>
+<script src="story/ep2.js?v=100"></script>
+<script src="story/ep3.js?v=100"></script>
+<script src="story/ep4.js?v=100"></script>
+<script src="story/ep5.js?v=100"></script>
+<script src="story/ep6.js?v=100"></script>
+<script src="story/ep7.js?v=100"></script>
+<script src="story/ep8.js?v=100"></script>
+<script src="story/ep9.js?v=100"></script>
+<script src="story/ep10.js?v=100"></script>
+<script src="story/ep11.js?v=100"></script>
+<script src="story/ep12.js?v=100"></script>
+<script src="story/ep13.js?v=100"></script>
+<script src="story/ep14.js?v=100"></script>
+<script src="story/ep15.js?v=100"></script>
+<script src="story/ep16.js?v=100"></script>
+<script src="story/ep17.js?v=100"></script>
+<script src="story/ep18.js?v=100"></script>
+<script src="story/ep19.js?v=100"></script>
+<script src="story/ep20.js?v=100"></script>
+<script src="story/ep21.js?v=100"></script>
+<script src="story/ep22.js?v=100"></script>
+<script src="story/ep23.js?v=100"></script>
+<script src="story/ep24.js?v=100"></script>
+<script src="story/ep25.js?v=100"></script>
+<script src="story/ep26.js?v=100"></script>
+<script src="story/ep27.js?v=100"></script>
+<script src="story/ep28.js?v=100"></script>
+<script src="story/ep29.js?v=100"></script>
+<script src="story/ep30.js?v=100"></script>
+<script src="story/ep31.js?v=100"></script>
+<script src="engine.js?v=100"></script>
+<script src="quiz.js?v=100"></script>
+<script src="minigames.js?v=100"></script>
 </body>
 </html>
