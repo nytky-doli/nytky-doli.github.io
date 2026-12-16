@@ -141,7 +141,7 @@ if (CFG.hairs) HAIRS.splice(0, HAIRS.length, ...CFG.hairs);
 const ROOMS = [
   { id: "poor", name: "Мансарда під дахом" },
   { id: "mid", name: "Затишна кімната", cost: 15 },
-  { id: "lux", name: "Розкішна спальня", cost: 30 },
+  { id: "lux", name: "Фермерська спальня", cost: 30 },
 ];
 const BG = {
   orphanage: ["Сиротинець «Долина Надії»", "#5b6470", "#2b3038"],
@@ -464,7 +464,7 @@ function show(id) {
 
 // ---------- малювання ----------
 const bgCache = {};
-const CGV = 102; // версія крупних планів (кеш браузера)
+const CGV = 103; // версія крупних планів (кеш браузера)
 function setBg(key) {
   S.bg = key;
   if (key !== "ritual_clearing") Cut.stopThreads();
@@ -1314,7 +1314,9 @@ const STORIES = CFG.stories || [
 ];
 let hubTab = "all";
 // «Серій: 13 з 31» — поки історія пишеться; коли всі вийшли — «13 серій»
-const epsLine = s => s.href ? `${s.total} серії` : s.total && s.total > EPS.length ? `Серій: ${EPS.length} з ${s.total}` : `${EPS.length} серій`;
+// правильне закінчення: 1 серія, 3 серії, 5 серій, 21 серія, 31 серія
+const serii = n => { const d = n % 10, h = n % 100; return d === 1 && h !== 11 ? "серія" : d >= 2 && d <= 4 && (h < 12 || h > 14) ? "серії" : "серій"; };
+const epsLine = s => s.href ? `${s.total} ${serii(s.total)}` : s.total && s.total > EPS.length ? `Серій: ${EPS.length} з ${s.total}` : `${EPS.length} ${serii(EPS.length)}`;
 function openHub() {
   const f = STORIES[0];
   const feat = $("hub-feat");
