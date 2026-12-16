@@ -1,19 +1,23 @@
 // ===================== НИТКИ ДОЛІ — рушій гри =====================
 (() => {
 const $ = id => document.getElementById(id);
-const SAVE_KEY = "nytky_save_v1";
+// інша історія на тому самому рушії: window.GAME = { saveKey, hero, ... } перед engine.js
+const CFG = window.GAME || {};
+const SAVE_KEY = CFG.saveKey || "nytky_save_v1";
+const AUDIO = CFG.audio || "assets/audio/";
+const HERO = CFG.hero || "Аврора", HERO_GEN = CFG.heroGen || "Аврори";
 
 // ---------- довідники ----------
 const CHAR_STATS = ["Рішучість", "Співчуття", "Проникливість", "Незалежність", "Репутація"];
 const POWER_STATS = ["Магія", "Контроль", "Сила", "Темна магія"];
 // шлях характеру: найбільший із чотирьох статів визначає, як Аврора реагує сама (@path)
 const PATHS = { "Рішучість": ["path_rish", "Рішучості"], "Співчуття": ["path_spiv", "Співчуття"], "Проникливість": ["path_pron", "Проникливості"], "Незалежність": ["path_nez", "Незалежності"] };
-const LOVE_STATS = ["Вілл", "Клаус"];
+const LOVE_STATS = CFG.loveStats || ["Вілл", "Клаус"];
 // «Хитрість» прибрано (те саме, що Проникливість): старі теги сценарію рахуються в Проникливість
 const STAT_ALIAS = { "Хитрість": "Проникливість" };
 const statName = k => STAT_ALIAS[k] || k;
 // Магія, Контроль і Сила з'являються лише у світі ельфів (з цієї серії)
-const ELF_FROM = 6;
+const ELF_FROM = CFG.powerFrom || 6;
 // що означає кожен стат — показується перед першим вибором
 const STAT_INFO = {
   "Рішучість": "Аврора діє швидко й сміливо, не боїться брати ситуацію у свої руки.",
@@ -29,6 +33,10 @@ const SPEAKERS = { "АВРОРА": "aurora", "ДЕНІЕЛ": "daniel", "МАРГ
 const NAME_CASE = { aurora: "Аврора", daniel: "Деніел", margaret: "Маргарет", will: "Вілл", klaus: "Клаус", mein: "Місіс Мейн", ingrid: "Інгрід", arian: "Аріан", tavers: "Таверс", zarina: "Заріна", elis: "Еліс", mercenary: "Найманець" };
 // підпис, коли персонаж ще не назвався (той самий спрайт, інше ім'я)
 const SPEAKER_LABEL = { "ЕЛЬФ": "Темноволосий ельф", "ПРИВИД": "Тінь Аврори" };
+if (CFG.speakers) { for (const k in SPEAKERS) delete SPEAKERS[k]; Object.assign(SPEAKERS, CFG.speakers); }
+if (CFG.names) { for (const k in NAME_CASE) delete NAME_CASE[k]; Object.assign(NAME_CASE, CFG.names); }
+if (CFG.labels) Object.assign(SPEAKER_LABEL, CFG.labels);
+if (CFG.statInfo) Object.assign(STAT_INFO, CFG.statInfo);
 
 const RACES = [
   { id: "light", name: "Попелясто-біле волосся", note: "Як у романі: одне око зелене, друге блакитне" },
@@ -42,6 +50,22 @@ const OUTFITS = {
     { id: "cream", name: "Кремовий костюм" },
     { id: "brown", name: "Коричневе худі й шорти" },
     { id: "sport", name: "Чорний топ і шорти", cost: 20 },
+  ],
+  // серія 3: легкий сучасний одяг (скромні безкоштовні, гарніші — за діаманти)
+  casual: [
+    { id: "casual_tee", name: "Футболка й шорти", note: "Проста біла футболка, джинсові шорти" },
+    { id: "casual_overall", name: "Джинсовий сарафан", note: "Скромний, до колін" },
+    { id: "casual_sundress", name: "Лимонний сарафан", note: "Легкий, у дрібні квіточки", cost: 15 },
+    { id: "casual_linen", name: "Льон і спідниця міді", note: "Кроп-топ із рукавами-ліхтариками", cost: 20 },
+    { id: "casual_romper", name: "Квітковий комбінезон", note: "Ніжно-рожевий, з пояском", cost: 25 },
+  ],
+  // серія 16: людське місто — речі зі старої шафи
+  street: [
+    { id: "street_pink", name: "Рожева спідниця від Вілла", note: "Чорна майка й коротка рожева спідниця" },
+    { id: "street_old", name: "Бабусин кардиган", note: "Гірчичний кардиган і довга вельветова спідниця" },
+    { id: "street_denim", name: "Джинсова сукня-сорочка", note: "З пояском і білими кедами", cost: 15 },
+    { id: "street_leather", name: "Косуха й чорні джинси", note: "Шкіряна куртка, рвані джинси, черевики", cost: 20 },
+    { id: "street_floral", name: "Сукня в троянди", note: "Темно-синя міді з кардиганом", cost: 25 },
   ],
   // серія 5: перед порятунком Вілла — одяг для лісу
   hike: [
@@ -106,8 +130,13 @@ const HAIRS = [
   { id: "loose", name: "Розпущене волосся" },
   { id: "ponytail", name: "Високий хвіст" },
   { id: "braid", name: "Коса набік", cost: 15 },
+  { id: "bun", name: "Високий пучок", note: "Недбалий пучок на маківці", cost: 20 },
+  { id: "waves", name: "Голлівудські хвилі", note: "Великі хвилі на одне плече", cost: 25 },
 ];
 
+if (CFG.races) RACES.splice(0, RACES.length, ...CFG.races);
+if (CFG.outfits) { for (const k in OUTFITS) delete OUTFITS[k]; Object.assign(OUTFITS, CFG.outfits); }
+if (CFG.hairs) HAIRS.splice(0, HAIRS.length, ...CFG.hairs);
 // кімнати Аврори на фермі: фон aurora_room / aurora_room_night береться з обраної кімнати
 const ROOMS = [
   { id: "poor", name: "Мансарда під дахом" },
@@ -435,7 +464,7 @@ function show(id) {
 
 // ---------- малювання ----------
 const bgCache = {};
-const CGV = 100; // версія крупних планів (кеш браузера)
+const CGV = 101; // версія крупних планів (кеш браузера)
 function setBg(key) {
   S.bg = key;
   if (key !== "ritual_clearing") Cut.stopThreads();
@@ -471,7 +500,7 @@ function auroraSrc(race = S.race, outfit = S.outfit, hair = S.hair) {
 // якщо якогось образу ще нема — показати найближчий наявний
 function withFallback(img, src) {
   const q = (src.match(/\?.*$/) || [""])[0], s0 = src.replace(/\?.*$/, "");
-  const chain = [s0, s0.replace(/_(ponytail|braid)\.png$/, ".png"), s0.replace(/_[a-z]+(_(ponytail|braid))?\.png$/, "_base.png")].map(s => s + q);
+  const chain = [s0, s0.replace(/_(ponytail|braid|bun|waves)\.png$/, ".png"), s0.replace(/^(.*\/aurora_[a-z]+)_.*\.png$/, "$1_base.png")].map(s => s + q);
   let k = 0;
   img.onerror = () => { k++; if (k < chain.length) img.src = chain[k]; };
   img.src = chain[0];
@@ -633,14 +662,14 @@ const Sound = (() => {
     if (cur) { const old = cur; fade(old, 0, 900, () => old.pause()); }
     cur = null; curKey = key;
     if (!key || !on) return;
-    const a = new Audio(`assets/audio/music_${key}.mp3`);
+    const a = new Audio(`${AUDIO}music_${key}.mp3`);
     a.loop = true; a.volume = 0;
     a.play().then(() => fade(a, VOL * duck, 1500)).catch(() => {});
     cur = a;
   }
   function sfx(key) {
     if (!on || !key) return;
-    const a = new Audio(`assets/audio/sfx_${key}.mp3?v=${CGV}`);
+    const a = new Audio(`${AUDIO}sfx_${key}.mp3?v=${CGV}`);
     a.volume = 0.85;
     a.play().catch(() => {});
   }
@@ -650,7 +679,7 @@ const Sound = (() => {
   let vUnlocked = false, vPending = null, vBusy = false;
   const unlock = () => {
     if (vUnlocked || vBusy) return; vUnlocked = true;
-    vEl.src = "assets/audio/silence.mp3"; vEl.play().catch(() => { vUnlocked = false; });
+    vEl.src = AUDIO + "silence.mp3"; vEl.play().catch(() => { vUnlocked = false; });
   };
   ["pointerdown", "touchend", "keydown"].forEach(ev => addEventListener(ev, unlock, { capture: true, passive: true }));
   function voice(key, done) {
@@ -660,7 +689,7 @@ const Sound = (() => {
     // браузер не дав грати — чекаємо дотик і граємо тоді (голос не пропускається)
     const start = () => vEl.play().then(() => { vPending = null; }).catch(() => { vPending = start; });
     vBusy = true; vEl.onended = f; vEl.onerror = f; vEl.volume = 0.95;
-    vEl.src = `assets/audio/sfx_${key}.mp3?v=${CGV}`;
+    vEl.src = `${AUDIO}sfx_${key}.mp3?v=${CGV}`;
     tm = setTimeout(f, 45000);
     start();
   }
@@ -835,6 +864,8 @@ function condOk(c) {
     const v = S.stats[statName(m[1].replace(/_/g, " "))] || 0, n = +m[3];
     return m[2] === ">=" ? v >= n : m[2] === "<=" ? v <= n : m[2] === ">" ? v > n : v < n;
   }
+  const o = c.match(/^(!?)outfit=(.+)$/);
+  if (o) return (S.outfit === o[2]) !== (o[1] === "!");
   return c.startsWith("!") ? !S.flags[c.slice(1)] : !!S.flags[c];
 }
 // пороги фіналів (перевірені скриптом raw/_chk/endcalc.py)
@@ -875,7 +906,7 @@ function run() {
         Object.values(PATHS).forEach(([f]) => delete S.flags[f]);
         const best = Object.keys(PATHS).reduce((a, b) => (S.stats[b] || 0) > (S.stats[a] || 0) ? b : a);
         S.flags[PATHS[best][0]] = true; S.path = best;
-        toast(`✦ Аврора йде шляхом ${PATHS[best][1]}`); break;
+        toast(`✦ ${HERO} йде шляхом ${PATHS[best][1]}`); break;
       }
       // @ending — фінал за статами (темна магія, сила, репутація)
       case "@ending": {
@@ -1123,7 +1154,7 @@ $("btn-wardrobe").onclick = e => {
 // ---------- пояснення статів (перед першим вибором) ----------
 function openStatsInfo() {
   waiting = "info";
-  $("stats-title").textContent = "Характер Аврори";
+  $("stats-title").textContent = "Характер " + HERO_GEN;
   $("stats-list").innerHTML = `<p class="info-lead">Твої вибори формують героїню. Кожен стат відкриває нові можливості в історії:</p>` +
     Object.entries(STAT_INFO).map(([k, v]) => `<div class="info-row"><b>${k}</b><span>${v}</span></div>`).join("") +
     `<p class="info-lead">♥ Стосунки з Віллом і Клаусом ростуть лише від особливих виборів 💎.</p>`;
@@ -1243,7 +1274,7 @@ $("btn-stats").onclick = e => {
   const max = Math.max(5, ...Object.values(S.stats));
   const group = (title, keys, cls) => `<div class="group-title">${title}</div>` + keys.map(k =>
     `<div class="bar ${cls}"><span>${LOVE_STATS.includes(k) ? "♥ " + k : k}</span><div class="track"><div class="fill" style="width:${100 * S.stats[k] / max}%"></div></div><b>${S.stats[k]}</b></div>`).join("");
-  $("stats-title").textContent = "Аврора"; $("stats-close").textContent = "Закрити";
+  $("stats-title").textContent = HERO; $("stats-close").textContent = "Закрити";
   $("stats-list").innerHTML = group("Характер", CHAR_STATS, "") + (powerOn() ? group("Сила", POWER_STATS, "power") : "") + group("Стосунки", LOVE_STATS, "love");
   $("stats-modal").hidden = false;
 };
@@ -1272,15 +1303,18 @@ $("btn-home").onclick = e => { e.stopPropagation(); save(); openMenu(); };
 
 // ---------- головне меню застосунку: усі історії ----------
 // нові історії додаються сюди
-const STORIES = [
+const STORIES = CFG.stories || [
   { id: "nytky", title: "Нитки долі", cover: "assets/ui/cover.jpg", badge: "Нова", chip: "Таємниця · Кохання · Магія",
     blurb: "Після сиротинця Аврора їде працювати на ферму, сподіваючись нарешті на краще життя. Та привітні господарі приховують щось моторошне — і кожна ніч наближає її до страшної правди.",
     total: 31, // скільки серій буде за романом (поки історія пишеться)
     short: "Ферма, нічні вогні й хлопець, якому наказали мовчати", save: SAVE_KEY },
+  { id: "kroviu", title: "Кров'ю підписано", cover: "kroviu/assets/ui/cover.jpg", href: "kroviu/", badge: "Нова", chip: "Вампіри · Кохання · Таємниця",
+    blurb: "Після загибелі батьків Мія повертається до тихого містечка над рікою. Нові однокласники — двоє братів, які надто багато про неї знають. І обидва старші, ніж здаються.",
+    total: 3, short: "Двоє братів, одна таємниця і місто, де ніхто не вмирає просто так", save: "kroviu_save_v1" },
 ];
 let hubTab = "all";
 // «Серій: 13 з 31» — поки історія пишеться; коли всі вийшли — «13 серій»
-const epsLine = s => s.total && s.total > EPS.length ? `Серій: ${EPS.length} з ${s.total}` : `${EPS.length} серій`;
+const epsLine = s => s.href ? `${s.total} серії` : s.total && s.total > EPS.length ? `Серій: ${EPS.length} з ${s.total}` : `${EPS.length} серій`;
 function openHub() {
   const f = STORIES[0];
   const feat = $("hub-feat");
@@ -1311,7 +1345,7 @@ function openHub() {
   else if (!list.length) grid.innerHTML = `<div class="hub-empty">Ти ще не почала жодної історії</div>`;
   show("scr-hub");
 }
-function openStory(id) { if (id === "nytky") openMenu(); }
+function openStory(id) { const s = STORIES.find(s => s.id === id); if (s && s.href) location.href = s.href; else openMenu(); }
 document.querySelectorAll(".hub-tabs .tab").forEach(t => t.onclick = () => {
   hubTab = t.dataset.tab;
   document.querySelectorAll(".hub-tabs .tab").forEach(x => x.classList.toggle("on", x === t));
