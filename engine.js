@@ -8,7 +8,7 @@ const AUDIO = CFG.audio || "assets/audio/";
 const HERO = CFG.hero || "Аврора", HERO_GEN = CFG.heroGen || "Аврори";
 
 // ---------- довідники ----------
-const CHAR_STATS = ["Рішучість", "Співчуття", "Проникливість", "Незалежність", "Репутація"];
+const CHAR_STATS = ["Рішучість", "Співчуття", "Проникливість", "Незалежність", "Репутація", "Темна сторона"];
 const POWER_STATS = ["Магія", "Контроль", "Сила", "Темна магія"];
 // шлях характеру: найбільший із чотирьох статів визначає, як Аврора реагує сама (@path)
 const PATHS = { "Рішучість": ["path_rish", "Рішучості"], "Співчуття": ["path_spiv", "Співчуття"], "Проникливість": ["path_pron", "Проникливості"], "Незалежність": ["path_nez", "Незалежності"] };
@@ -25,7 +25,10 @@ const STAT_INFO = {
   "Проникливість": "Аврора бачить прихований зміст, краще читає людей і помічає брехню.",
   "Незалежність": "Аврора сама вирішує, як жити, і не дає собою керувати.",
   "Репутація": "💎 Преміальний стат: авторитет Аврори — наскільки до неї прислухаються інші.",
+  "Темна сторона": "Аврора буває холодною, зверхньою й жорстокою до інших.",
 };
+// темрява Аврори = Темна сторона + Темна магія (від неї залежать темні фінали; в @if — Темрява>=N)
+const darkTotal = () => (S.stats["Темна сторона"] || 0) + (S.stats["Темна магія"] || 0);
 // діаманти: стартовий запас і подарунки за проходження
 const GEMS_START = 100, GEMS_EP1 = 50, GEMS_EP = 5, GEMS_STORY = 100;
 
@@ -364,7 +367,8 @@ function parseOpt(s) {
     else if (tag === "заново") { opt.retry = true; opt.keep = true; } // неправильний шлях: назад до вибору, варіанти не зникають
     else if (tag === "вільно") opt.free = true; // любовний стат і без 💎
     else if ((mm = tag.match(/^потрібно\s+(\S+)\s+(\d+)$/))) opt.req[statName(mm[1])] = +mm[2];
-    else if ((mm = tag.match(/^([+\-−])\s*(\S+)(?:\s+(\d+))?$/))) {
+    // назва стату може бути з пробілом: [+Темна магія 2], [+Темна сторона]
+    else if ((mm = tag.match(/^([+\-−])\s*(.+?)(?:\s+(\d+))?$/))) {
       // [+Вілл 2] — плюс; [-Клаус 3] — мінус (мінуси до стосунків діють і для безкоштовних виборів)
       const k = statName(mm[2]), v = (mm[3] ? +mm[3] : 1) * (mm[1] === "+" ? 1 : -1);
       opt.stats[k] = (opt.stats[k] || 0) + v;
@@ -409,7 +413,7 @@ function migrate(s) {
   if (!s) return s;
   if (!s.ep) s.ep = EPS[0];
   if (s.stats && s.stats["Хитрість"]) { s.stats["Проникливість"] = (s.stats["Проникливість"] || 0) + s.stats["Хитрість"]; }
-  if (s.stats) { delete s.stats["Хитрість"]; if (s.stats["Репутація"] == null) s.stats["Репутація"] = 0; }
+  if (s.stats) { delete s.stats["Хитрість"]; if (s.stats["Репутація"] == null) s.stats["Репутація"] = 0; if (s.stats["Темна сторона"] == null) s.stats["Темна сторона"] = 0; if (s.stats["Темна магія"] == null) s.stats["Темна магія"] = 0; }
   if (s.gems == null) s.gems = GEMS_START;
   if (!s.owned) s.owned = s.outfit && s.outfit !== "base" ? [s.outfit] : [];
   if (!s.rewarded) s.rewarded = {};
@@ -464,7 +468,7 @@ function show(id) {
 
 // ---------- малювання ----------
 const bgCache = {};
-const CGV = 103; // версія крупних планів (кеш браузера)
+const CGV = 104; // версія крупних планів (кеш браузера)
 function setBg(key) {
   S.bg = key;
   if (key !== "ritual_clearing") Cut.stopThreads();
@@ -861,7 +865,7 @@ let waiting = "none"; // none | click | choice | pick
 function condOk(c) {
   const m = c.match(/^(.+?)(>=|<=|>|<)(\d+)$/);
   if (m) {
-    const v = S.stats[statName(m[1].replace(/_/g, " "))] || 0, n = +m[3];
+    const v = m[1] === "Темрява" ? darkTotal() : S.stats[statName(m[1].replace(/_/g, " "))] || 0, n = +m[3];
     return m[2] === ">=" ? v >= n : m[2] === "<=" ? v <= n : m[2] === ">" ? v > n : v < n;
   }
   const o = c.match(/^(!?)outfit=(.+)$/);
@@ -913,7 +917,8 @@ function run() {
         ["end_dark_win", "end_dark_lose", "end_slave", "end_good"].forEach(f => delete S.flags[f]);
         const st = k => S.stats[k] || 0, power = st("Магія") + st("Сила") + st("Контроль");
         let e;
-        if (st("Темна магія") >= ENDING.dark) e = (st("Темна магія") >= ENDING.darkWin && power >= ENDING.power && st("Репутація") >= ENDING.rep) ? "end_dark_win" : "end_dark_lose";
+        const dark = darkTotal();
+        if (dark >= ENDING.dark) e = (dark >= ENDING.darkWin && power >= ENDING.power && st("Репутація") >= ENDING.rep) ? "end_dark_win" : "end_dark_lose";
         else e = (power >= ENDING.power && st("Репутація") >= ENDING.rep) ? "end_good" : "end_slave";
         S.flags[e] = true; break;
       }
