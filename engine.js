@@ -468,7 +468,7 @@ function show(id) {
 
 // ---------- малювання ----------
 const bgCache = {};
-const CGV = 107; // версія крупних планів (кеш браузера)
+const CGV = 108; // версія крупних планів (кеш браузера)
 function setBg(key) {
   S.bg = key;
   if (key !== "ritual_clearing") Cut.stopThreads();
@@ -729,15 +729,20 @@ const Sound = (() => {
   }
   // голос, який треба дослухати: done() — коли скінчився (або не зміг грати)
   // телефони (iPhone, Telegram) дозволяють звук лише після дотику: один «розблокований» плеєр для голосу
-  const vEl = new Audio(); vEl.preload = "auto";
-  let vUnlocked = false, vPending = null, vBusy = false;
+  const vEl = new Audio(); vEl.preload = "auto"; vEl.setAttribute("playsinline", ""); vEl.setAttribute("webkit-playsinline", "");
+  let vUnlocked = false, vTrying = false, vPending = null, vBusy = false;
+  // розблоковуємо на кожному дотику, доки не вийде (а не лише на першому)
   const unlock = () => {
-    if (vUnlocked || vBusy) return; vUnlocked = true;
-    vEl.src = AUDIO + "silence.mp3"; vEl.play().catch(() => { vUnlocked = false; });
+    if (vUnlocked || vTrying || vBusy) return; vTrying = true;
+    vEl.src = AUDIO + "silence.mp3";
+    const p = vEl.play();
+    if (p && p.then) p.then(() => { vUnlocked = true; vTrying = false; }).catch(() => { vTrying = false; });
+    else { vUnlocked = true; vTrying = false; }
   };
-  ["pointerdown", "touchend", "keydown"].forEach(ev => addEventListener(ev, unlock, { capture: true, passive: true }));
+  ["pointerdown", "touchstart", "touchend", "click", "keydown"].forEach(ev => addEventListener(ev, unlock, { capture: true, passive: true }));
+  // голос грає завжди, навіть коли музику (♪) вимкнено
   function voice(key, done) {
-    if (!on || !key) return done();
+    if (!key) return done();
     let fin = false, tm = 0;
     const f = () => { if (!fin) { fin = true; vBusy = false; clearTimeout(tm); vPending = null; vEl.onended = vEl.onerror = null; done(); } };
     // браузер не дав грати — чекаємо дотик і граємо тоді (голос не пропускається)
