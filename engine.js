@@ -468,7 +468,7 @@ function show(id) {
 
 // ---------- малювання ----------
 const bgCache = {};
-const CGV = 109; // версія крупних планів (кеш браузера)
+const CGV = 110; // версія крупних планів (кеш браузера)
 function setBg(key) {
   S.bg = key;
   if (key !== "ritual_clearing") Cut.stopThreads();
@@ -908,8 +908,9 @@ const Cut = (() => {
   }
   function video(key, cb) {
     if (key === "hood") stopThreads();
-    // після відео ритуалу нитки лишаються світитися над галявиною (для сцени з ножицями)
-    doneCb = key === "ritual" ? () => { startThreads(); cb && cb(); } : cb;
+    // після відео — без світлих смужок над сценою (прибрано за правками 12-17)
+    stopThreads();
+    doneCb = cb;
     box.hidden = false; box.className = "cut video";
     vid.hidden = false;
     vid.onended = finish;
